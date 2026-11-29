@@ -42,3 +42,29 @@ def test_generated_sitemap_follows_search_engine_protocol(tmp_path):
 def test_canonical_root_url():
     assert page_url("https://example.com/", "index.html") == "https://example.com/"
     assert page_url("https://example.com", "docs.html") == "https://example.com/docs.html"
+    assert page_url("https://example.com", "funds/125497.html") == (
+        "https://example.com/funds/125497.html"
+    )
+
+
+def test_sitemap_includes_generated_fund_pages(tmp_path):
+    web = tmp_path / "web"
+    web.mkdir()
+    (web / "index.html").write_text("<!doctype html><title>test</title>", encoding="utf-8")
+
+    out = tmp_path / "public"
+    funds = out / "funds"
+    funds.mkdir(parents=True)
+    (funds / "125497.html").write_text("<!doctype html><title>fund</title>", encoding="utf-8")
+
+    entries = write_sitemap(
+        web,
+        out / "sitemap.xml",
+        base_url="https://example.com",
+        fallback_date="2026-11-29",
+        extra_dirs=[funds],
+    )
+    fund_entry = next(entry for entry in entries if entry["loc"].endswith("/funds/125497.html"))
+    assert fund_entry["lastmod"] == "2026-11-29"
+    assert fund_entry["changefreq"] == "weekly"
+    assert fund_entry["priority"] == "0.6"

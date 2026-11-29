@@ -1,0 +1,142 @@
+from __future__ import annotations
+
+from pipeline.funds import (
+    COMMODITIES,
+    DEBT,
+    EQUITY,
+    GROUPS,
+    HYBRID,
+    build_fund_card,
+    classify_fund,
+    group_summary,
+    iter_fund_cards,
+)
+
+
+def test_classify_fund_covers_every_section():
+    assert classify_fund("SBI Gold ETF", "Other Scheme - Gold ETF", "Open Ended Schemes") == COMMODITIES
+    assert (
+        classify_fund(
+            "SBI Liquid Fund",
+            "Income/Debt Oriented Schemes - Liquid Fund",
+            "Open Ended Schemes",
+        )
+        == DEBT
+    )
+    assert (
+        classify_fund(
+            "HDFC Balanced Advantage Fund",
+            "Hybrid Scheme - Dynamic Asset Allocation or Balanced Advantage",
+            "Open Ended Schemes",
+        )
+        == HYBRID
+    )
+    assert (
+        classify_fund(
+            "Axis Small Cap Fund",
+            "Equity Scheme - Small Cap Fund",
+            "Open Ended Schemes",
+        )
+        == EQUITY
+    )
+
+
+def test_ambiguous_categories_still_get_a_group():
+    cases = [
+        ("Growth Fund", "Growth", "Close Ended Schemes", EQUITY),
+        ("Index Fund", "Other Scheme - Index Funds", "Open Ended Schemes", EQUITY),
+        ("Retirement Fund", "Solution Oriented Scheme - Retirement Fund", "Open Ended Schemes", HYBRID),
+        ("Debt ETF", "Exchange Traded Funds (ETFs) - Debt ETF", "Open Ended Schemes", DEBT),
+        ("FoF Overseas", "Other Scheme - FoF Overseas", "Open Ended Schemes", EQUITY),
+    ]
+    for name, category, ftype, expected in cases:
+        assert classify_fund(name, category, ftype) == expected
+    assert set(GROUPS) == {EQUITY, DEBT, HYBRID, COMMODITIES}
+
+
+def test_fund_card_uses_sourced_aum_and_flags_unavailable_fields():
+    card = build_fund_card(
+        {
+            "scheme_code": 125497,
+            "scheme_name": "SBI Small Cap Fund - Growth",
+            "fund_house": "SBI Mutual Fund",
+            "scheme_type": "Open Ended Schemes",
+            "scheme_category": "Equity Scheme - Small Cap Fund",
+            "isin_growth": "INF200K01T51",
+            "isin_div_reinvestment": None,
+            "latest_nav": 210.0213,
+            "latest_date": "2026-11-20",
+            "aum_lacs": 150000.0,
+            "quarter": "July - September 2026",
+            "source": "AMFI scheme-wise AAUM RSS",
+            # Placeholder KPI fields must not leak into the card.
+            "expense_ratio": 0.5,
+            "trailing_1yr_return": 12.0,
+            "nav_change_1d": 0.5,
+            "nav_change_1w": 1.25,
+            "nav_change_1m": None,
+        }
+    )
+
+    assert card["group"] == EQUITY
+    assert card["priority"] is True
+    assert card["avgAumLacs"] == 150000.0
+    assert card["avgAumCrore"] == 1500.0
+    assert card["aumQuarter"] == "July - September 2026"
+    assert card["latestNav"] == "210.02130"
+    assert card["latestNavDate"] == "20-11-2026"
+    assert card["navChange1m"] is None
+    assert card["expenseRatio"] is None
+    assert card["expenseRatioStatus"] == "Pending source"
+    assert card["holdingsStatus"] == "Pending source"
+    assert card["riskStatus"] == "Not available"
+    assert card["pageUrl"] == "funds/125497.html"
+
+
+def test_close_ended_high_aum_is_not_priority():
+    card = build_fund_card(
+        {
+            "scheme_code": 1,
+            "scheme_name": "Test Debt Fund",
+            "fund_house": "Test MF",
+            "scheme_type": "Close Ended Schemes",
+            "scheme_category": "Income",
+            "aum_lacs": 200000.0,
+        }
+    )
+    assert card["priority"] is False
+
+
+def test_group_summary_counts_only_real_aum(tmp_path):
+    from pipeline.aum import ensure_schema
+    from pipeline.store import Store
+
+    db = tmp_path / "funds.db"
+    store = Store(db)
+    store.init_schema()
+    with store.connect() as conn:
+        conn.executemany(
+            "INSERT INTO schemes (scheme_code, scheme_name, fund_house, scheme_type, "
+            "scheme_category) VALUES (?, ?, ?, ?, ?)",
+            [
+                (1, "Test Equity", "Test MF", "Open Ended Schemes", "Equity Scheme - Large Cap Fund"),
+                (2, "Test Debt", "Test MF", "Close Ended Schemes", "Income"),
+            ],
+        )
+        ensure_schema(conn)
+        conn.execute(
+            "INSERT INTO scheme_aum (scheme_code, aum_lacs, quarter, source, updated_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (1, 150000.0, "July - September 2026", "AMFI", "2026-11-29T00:00:00+00:00"),
+        )
+        conn.commit()
+
+    with store.connect(readonly=True) as conn:
+        cards = iter_fund_cards(conn)
+
+    assert len(cards) == 2
+    assert cards[1]["avgAumCrore"] is None
+    summary = {row["group"]: row for row in group_summary(cards)}
+    assert summary[EQUITY]["withAum"] == 1
+    assert summary[EQUITY]["totalAumCrore"] == 1500.0
+    assert summary[DEBT]["withAum"] == 0

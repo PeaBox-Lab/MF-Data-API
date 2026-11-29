@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Equity Fund Cards — Holdings Analysis — MF Data API</title>
+  <meta name="description" content="Browse equity mutual fund cards with AMFI quarterly average AUM and NAV-derived metrics.">
+  <meta name="theme-color" content="#060b16">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-holdings-group="Equity">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="MF Data API home">
+        <span class="brand-mark" aria-hidden="true">↗</span>
+        <span>MF Data API<small>Indian mutual fund NAV</small></span>
+      </a>
+      <nav class="nav-links" id="site-nav" aria-label="Main navigation">
+        <a href="holdings.html">Holdings</a>
+        <a href="holdings-equity.html">Equity</a>
+        <a href="holdings-debt.html">Debt</a>
+        <a href="holdings-hybrid.html">Hybrid</a>
+        <a href="holdings-commodities.html">Commodities</a>
+        <a href="explorer.html">Explorer</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm" href="schemes.html">All schemes</a>
+        <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="site-nav">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="docs-hero">
+      <div class="container">
+        <span class="eyebrow">Holdings analysis · Equity</span>
+        <h1>Equity fund cards</h1>
+        <p><span id="fund-count">—</span> · sorted with open-ended, high-AUM funds first.</p>
+      </div>
+    </section>
+
+    <div class="container" style="padding:30px 0 80px">
+      <p id="holdings-data-status" class="text-sm muted"></p>
+      <div class="search-shell" style="margin-bottom:24px">
+        <div class="field-row">
+          <div class="field" style="flex:1;min-width:280px">
+            <label for="holdings-search">Search equity funds</label>
+            <input id="holdings-search" type="search" placeholder="Fund name, house or scheme code" autocomplete="off">
+          </div>
+          <div class="field" style="min-width:220px">
+            <label class="checkbox-label"><input id="holdings-priority" type="checkbox"> Priority funds only</label>
+          </div>
+        </div>
+      </div>
+
+      <div id="fund-list" class="feature-grid"></div>
+      <div id="fund-pagination" style="display:flex;justify-content:center;gap:12px;align-items:center;flex-wrap:wrap;margin-top:24px"></div>
+
+      <div class="note" style="margin-top:28px;max-width:900px">
+        Equity includes equity scheme categories, ELSS, equity index funds/ETFs and overseas equity funds of funds.
+        AUM is quarterly AMFI AAUM, not a live estimate; holdings and expense ratios remain pending a sourced feed.
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <span>© <span data-year>2026</span> MF Data API. Data sourced from AMFI India.</span>
+      <span><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · Not affiliated with AMFI or any AMC.</span>
+    </div>
+  </footer>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app.js"></script>
+  <script src="assets/holdings.js"></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Holdings Analysis — MF Data API</title>
+  <meta name="description" content="Explore Indian mutual fund cards by Equity, Debt, Hybrid and Commodities, with AMFI quarterly average AUM and NAV-derived metrics.">
+  <meta name="theme-color" content="#060b16">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="MF Data API home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 17l5-6 4 3 5-7 4 4"></path><path d="M3 21h18"></path>
+          </svg>
+        </span>
+        <span>MF Data API<small>Indian mutual fund NAV</small></span>
+      </a>
+      <nav class="nav-links" id="site-nav" aria-label="Main navigation">
+        <a href="index.html#features">Features</a>
+        <a href="docs.html">Documentation</a>
+        <a href="explorer.html">Explorer</a>
+        <a href="holdings.html">Holdings</a>
+        <a href="analytics.html">Analytics</a>
+        <a href="status.html">Status</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm" href="schemes.html">All schemes</a>
+        <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="site-nav">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="docs-hero">
+      <div class="container">
+        <span class="eyebrow">Holdings analysis</span>
+        <h1>Mutual fund cards by category</h1>
+        <p>Every AMFI scheme is placed in one of four sections. Priority funds are open-ended schemes with quarterly average AUM above ₹1,000 crore.</p>
+      </div>
+    </section>
+
+    <div class="container" style="padding:30px 0 80px">
+      <p id="holdings-data-status" class="text-sm muted"></p>
+
+      <div class="feature-grid">
+        <a class="card" href="holdings-equity.html">
+          <h3>Equity funds</h3>
+          <p><span data-group-stat="Equity" data-field="schemes">—</span> schemes ·
+             <span data-group-stat="Equity" data-field="priority">—</span> priority ·
+             <span data-group-stat="Equity" data-field="totalAumCrore">—</span></p>
+          <p class="text-sm muted">Large cap, mid cap, sectoral, ELSS, index and equity ETFs.</p>
+        </a>
+        <a class="card" href="holdings-debt.html">
+          <h3>Debt funds</h3>
+          <p><span data-group-stat="Debt" data-field="schemes">—</span> schemes ·
+             <span data-group-stat="Debt" data-field="priority">—</span> priority ·
+             <span data-group-stat="Debt" data-field="totalAumCrore">—</span></p>
+          <p class="text-sm muted">Liquid, overnight, bond, gilt and debt index funds.</p>
+        </a>
+        <a class="card" href="holdings-hybrid.html">
+          <h3>Hybrid funds</h3>
+          <p><span data-group-stat="Hybrid" data-field="schemes">—</span> schemes ·
+             <span data-group-stat="Hybrid" data-field="priority">—</span> priority ·
+             <span data-group-stat="Hybrid" data-field="totalAumCrore">—</span></p>
+          <p class="text-sm muted">Balanced, arbitrage, multi-asset and solution-oriented funds.</p>
+        </a>
+        <a class="card" href="holdings-commodities.html">
+          <h3>Commodities</h3>
+          <p><span data-group-stat="Commodities" data-field="schemes">—</span> schemes ·
+             <span data-group-stat="Commodities" data-field="priority">—</span> priority ·
+             <span data-group-stat="Commodities" data-field="totalAumCrore">—</span></p>
+          <p class="text-sm muted">Gold ETFs, silver ETFs and commodity-linked funds.</p>
+        </a>
+      </div>
+
+      <div class="note" style="margin-top:28px;max-width:900px">
+        <strong>Phase 1 scope.</strong> Fund cards show scheme metadata, latest NAV, NAV-derived changes and
+        AMFI quarterly Average AUM (AAUM). Expense ratio, portfolio holdings and risk ratios are
+        labelled “Pending source” or “Not available” rather than estimated. Section totals use only
+        schemes with a sourced AAUM row.
+        <br><br>
+        <strong>Sources:</strong>
+        <a href="https://www.amfiindia.com/aum-data/classified-average-aum" rel="noopener">AMFI classified AAUM</a>
+        and the <a href="data-sources.html">NAV feeds</a>. Data is refreshed after each scheduled update.
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <span class="brand-mark" aria-hidden="true">↗</span>
+          <span>MF Data API<small>Indian mutual fund NAV</small></span>
+        </a>
+        <p>Free and open JSON access to Indian mutual fund NAV data, built from official AMFI feeds.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="docs.html">Documentation</a>
+        <a href="explorer.html">API explorer</a>
+        <a href="holdings.html">Holdings analysis</a>
+        <a href="analytics.html">Analytics</a>
+      </div>
+      <div class="footer-col">
+        <h4>Sections</h4>
+        <a href="holdings-equity.html">Equity</a>
+        <a href="holdings-debt.html">Debt</a>
+        <a href="holdings-hybrid.html">Hybrid</a>
+        <a href="holdings-commodities.html">Commodities</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© <span data-year>2026</span> MF Data API. Data sourced from AMFI India.</span>
+      <span><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · Not affiliated with AMFI or any AMC.</span>
+    </div>
+  </footer>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app.js"></script>
+  <script src="assets/holdings.js"></script>
+</body>
+</html>

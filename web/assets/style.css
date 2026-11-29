@@ -1492,3 +1492,53 @@ pre:focus-within .copy-pre {
 .hidden {
   display: none !important;
 }
+
+/* Holdings / fund cards */
+.fund-card {
+  display: block;
+  min-height: 210px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.fund-card:hover {
+  text-decoration: none;
+}
+
+.fund-card h3 {
+  margin: 10px 0 6px;
+  font-size: 1.02rem;
+  line-height: 1.35;
+}
+
+.fund-card-flags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fund-card-kpis {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 10px;
+  padding: 12px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.fund-card-kpis span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fund-card-kpis small {
+  color: var(--muted);
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}

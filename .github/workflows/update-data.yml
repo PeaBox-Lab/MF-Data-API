@@ -151,6 +151,7 @@ jobs:
           set -euo pipefail
           python scripts/calc_kpis.py
           python scripts/calc_analytics.py
+          python scripts/sync_aum.py
 
       - name: Checkpoint SQLite WAL
         run: python -c "import sqlite3; c=sqlite3.connect('data/mfdata.db'); c.execute('PRAGMA wal_checkpoint(TRUNCATE)'); c.close()"
@@ -195,11 +196,16 @@ jobs:
         run: |
           set -euo pipefail
           python -m pipeline export --out public
+          python scripts/generate_fund_pages.py \
+            --out public/funds \
+            --api-dir public/api/v1 \
+            --base-url "https://mfdata.peabox.in"
           python scripts/build_sitemap.py --out web/sitemap.xml
           python scripts/build_site.py \
             --out public \
             --repo-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
-            --base-url "https://mfdata.peabox.in"
+            --base-url "https://mfdata.peabox.in" \
+            --funds-dir public/funds
 
       - name: Upload status snapshot
         uses: actions/upload-artifact@v4

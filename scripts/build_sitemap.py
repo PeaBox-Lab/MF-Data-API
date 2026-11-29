@@ -38,6 +38,11 @@ PAGE_RULES: dict[str, tuple[str, str]] = {
     "about.html": ("monthly", "0.5"),
     "privacy.html": ("yearly", "0.3"),
     "terms.html": ("yearly", "0.3"),
+    "holdings.html": ("weekly", "0.8"),
+    "holdings-equity.html": ("weekly", "0.7"),
+    "holdings-debt.html": ("weekly", "0.7"),
+    "holdings-hybrid.html": ("weekly", "0.7"),
+    "holdings-commodities.html": ("weekly", "0.7"),
 }
 
 EXCLUDED_PAGES = {"404.html"}
@@ -64,9 +69,16 @@ def _git_lastmod(relative_path: str) -> str | None:
     return value or None
 
 
-def page_url(base_url: str, filename: str) -> str:
+def page_url(base_url: str, relative_path: str) -> str:
     base = base_url.rstrip("/")
-    return f"{base}/" if filename == "index.html" else f"{base}/{filename}"
+    relative = relative_path.replace("\\", "/").lstrip("/")
+    return f"{base}/" if relative == "index.html" else f"{base}/{relative}"
+
+
+def _rules_for(relative_path: str) -> tuple[str, str]:
+    if relative_path.startswith("funds/"):
+        return ("weekly", "0.6")
+    return PAGE_RULES.get(Path(relative_path).name, ("monthly", "0.5"))
 
 
 def write_sitemap(
@@ -75,32 +87,58 @@ def write_sitemap(
     *,
     base_url: str = DEFAULT_BASE_URL,
     fallback_date: str | None = None,
+    extra_dirs: tuple[Path, ...] | list[Path] = (),
 ) -> list[dict[str, str]]:
-    """Write sitemap.xml and return the entries that were emitted."""
+    """Write sitemap.xml and return the entries that were emitted.
+
+    ``extra_dirs`` are generated page directories (for example ``public/funds``).
+    They are included with the fallback date instead of a git lookup because
+    those files are produced during the build and are not tracked in git.
+    """
 
     web_dir = Path(web_dir)
     out = Path(out)
     fallback = fallback_date or datetime.now(UTC).date().isoformat()
 
     entries: list[dict[str, str]] = []
-    for path in sorted(web_dir.glob("*.html")):
-        if path.name in EXCLUDED_PAGES:
-            continue
-        changefreq, priority = PAGE_RULES.get(path.name, ("monthly", "0.5"))
-        try:
-            relative_path = path.resolve().relative_to(ROOT).as_posix()
-        except ValueError:
+    seen: set[str] = set()
+
+    def add(path: Path, relative: str, *, generated: bool = False) -> None:
+        if path.name in EXCLUDED_PAGES or relative in seen:
+            return
+        seen.add(relative)
+        changefreq, priority = _rules_for(relative)
+        if generated:
             lastmod = fallback
         else:
-            lastmod = _git_lastmod(relative_path) or fallback
+            try:
+                git_path = path.resolve().relative_to(ROOT).as_posix()
+            except ValueError:
+                lastmod = fallback
+            else:
+                lastmod = _git_lastmod(git_path) or fallback
         entries.append(
             {
-                "loc": page_url(base_url, path.name),
+                "loc": page_url(base_url, relative),
                 "lastmod": lastmod,
                 "changefreq": changefreq,
                 "priority": priority,
             }
         )
+
+    for path in sorted(web_dir.glob("*.html")):
+        add(path, path.name)
+
+    for directory in extra_dirs:
+        directory = Path(directory)
+        if not directory.is_dir():
+            continue
+        for path in sorted(directory.rglob("*.html")):
+            try:
+                relative = path.resolve().relative_to(out.parent.resolve()).as_posix()
+            except ValueError:
+                relative = path.relative_to(directory).as_posix()
+            add(path, relative, generated=True)
 
     urlset = ET.Element(_tag("urlset"))
     for entry in entries:
