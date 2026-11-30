@@ -1,17 +1,20 @@
-"""Generate a Google/Bing-compatible XML sitemap from the static site pages.
+"""Generate a Google/Bing-compatible sitemap index from the static site pages.
 
 Usage:
     python scripts/build_sitemap.py --web-dir web --out web/sitemap.xml
 
-The sitemap follows the sitemaps.org 0.9 protocol: UTF-8 XML, absolute HTTPS
-loc values, optional W3C-date lastmod values, changefreq and priority. Error
-pages and non-HTML assets are deliberately excluded, and index.html is emitted
-as the site root so the loc values are canonical.
+``sitemap.xml`` is a sitemap index pointing to numbered child sitemaps written
+alongside it (``sitemap-1.xml``, ``sitemap-2.xml``, ...). Each child follows the
+sitemaps.org 0.9 protocol: UTF-8 XML, absolute HTTPS loc values, optional W3C
+lastmod values, changefreq and priority. Error pages and non-HTML assets are
+deliberately excluded, and index.html is emitted as the site root so the loc
+values are canonical.
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
@@ -20,6 +23,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
 DEFAULT_BASE_URL = "https://mfdata.peabox.in"
+DEFAULT_MAX_URLS_PER_SITEMAP = 5000
+CHILD_SITEMAP_RE = re.compile(r"sitemap-\d+\.xml")
 
 ET.register_namespace("", SITEMAP_NS)
 
@@ -81,6 +86,17 @@ def _rules_for(relative_path: str) -> tuple[str, str]:
     return PAGE_RULES.get(Path(relative_path).name, ("monthly", "0.5"))
 
 
+def _xml_bytes(element: ET.Element) -> bytes:
+    """Serialize an ElementTree element as UTF-8 XML without a BOM."""
+
+    ET.indent(element, space="  ")
+    return (
+        b'<?xml version="1.0" encoding="UTF-8"?>\n'
+        + ET.tostring(element, encoding="utf-8", xml_declaration=False)
+        + b"\n"
+    )
+
+
 def write_sitemap(
     web_dir: Path,
     out: Path,
@@ -88,13 +104,17 @@ def write_sitemap(
     base_url: str = DEFAULT_BASE_URL,
     fallback_date: str | None = None,
     extra_dirs: tuple[Path, ...] | list[Path] = (),
+    max_urls: int = DEFAULT_MAX_URLS_PER_SITEMAP,
 ) -> list[dict[str, str]]:
-    """Write sitemap.xml and return the entries that were emitted.
+    """Write a sitemap index plus child sitemaps; return all emitted entries.
 
     ``extra_dirs`` are generated page directories (for example ``public/funds``).
     They are included with the fallback date instead of a git lookup because
     those files are produced during the build and are not tracked in git.
     """
+
+    if max_urls < 1:
+        raise ValueError("max_urls must be at least 1")
 
     web_dir = Path(web_dir)
     out = Path(out)
@@ -140,20 +160,33 @@ def write_sitemap(
                 relative = path.relative_to(directory).as_posix()
             add(path, relative, generated=True)
 
-    urlset = ET.Element(_tag("urlset"))
-    for entry in entries:
-        url = ET.SubElement(urlset, _tag("url"))
-        for key in ("loc", "lastmod", "changefreq", "priority"):
-            ET.SubElement(url, _tag(key)).text = entry[key]
-
-    ET.indent(urlset, space="  ")
+    chunks = [entries[i : i + max_urls] for i in range(0, len(entries), max_urls)] or [[]]
     out.parent.mkdir(parents=True, exist_ok=True)
-    xml = (
-        b'<?xml version="1.0" encoding="UTF-8"?>\n'
-        + ET.tostring(urlset, encoding="utf-8", xml_declaration=False)
-        + b"\n"
-    )
-    out.write_bytes(xml)
+
+    index = ET.Element(_tag("sitemapindex"))
+    written: set[Path] = set()
+    for number, chunk in enumerate(chunks, start=1):
+        child = out.parent / f"sitemap-{number}.xml"
+        written.add(child)
+
+        urlset = ET.Element(_tag("urlset"))
+        for entry in chunk:
+            url = ET.SubElement(urlset, _tag("url"))
+            for key in ("loc", "lastmod", "changefreq", "priority"):
+                ET.SubElement(url, _tag(key)).text = entry[key]
+        child.write_bytes(_xml_bytes(urlset))
+
+        sitemap = ET.SubElement(index, _tag("sitemap"))
+        ET.SubElement(sitemap, _tag("loc")).text = page_url(base_url, child.name)
+        ET.SubElement(sitemap, _tag("lastmod")).text = max(
+            (entry["lastmod"] for entry in chunk), default=fallback
+        )
+
+    for existing in out.parent.glob("sitemap-*.xml"):
+        if existing not in written and CHILD_SITEMAP_RE.fullmatch(existing.name):
+            existing.unlink()
+
+    out.write_bytes(_xml_bytes(index))
     return entries
 
 
@@ -162,10 +195,22 @@ def main() -> None:
     parser.add_argument("--web-dir", type=Path, default=ROOT / "web")
     parser.add_argument("--out", type=Path, default=ROOT / "web" / "sitemap.xml")
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
+    parser.add_argument(
+        "--max-urls",
+        type=int,
+        default=DEFAULT_MAX_URLS_PER_SITEMAP,
+        help=f"Maximum URLs per child sitemap (default: {DEFAULT_MAX_URLS_PER_SITEMAP})",
+    )
     args = parser.parse_args()
 
-    entries = write_sitemap(args.web_dir, args.out, base_url=args.base_url)
-    print(f"Wrote {len(entries)} URLs to {args.out} ({args.base_url})")
+    entries = write_sitemap(
+        args.web_dir, args.out, base_url=args.base_url, max_urls=args.max_urls
+    )
+    files = max(1, (len(entries) + args.max_urls - 1) // args.max_urls)
+    print(
+        f"Wrote {len(entries)} URLs across {files} sitemap files "
+        f"to {args.out} ({args.base_url})"
+    )
 
 
 if __name__ == "__main__":

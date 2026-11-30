@@ -14,7 +14,7 @@ import json
 import shutil
 from pathlib import Path
 
-from build_sitemap import DEFAULT_BASE_URL, write_sitemap
+from build_sitemap import DEFAULT_BASE_URL, DEFAULT_MAX_URLS_PER_SITEMAP, write_sitemap
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -53,9 +53,15 @@ def build(
     )
     (out / "assets" / "config.js").write_text(config, encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
+    sitemap_files = max(
+        1,
+        (len(sitemap_entries) + DEFAULT_MAX_URLS_PER_SITEMAP - 1)
+        // DEFAULT_MAX_URLS_PER_SITEMAP,
+    )
     print(
         f"Built static site in {out} "
-        f"(apiBase={api_base!r}, repoUrl={repo_url!r}, sitemapURLs={len(sitemap_entries)})"
+        f"(apiBase={api_base!r}, repoUrl={repo_url!r}, sitemapURLs={len(sitemap_entries)}, "
+        f"sitemapFiles={sitemap_files})"
     )
 
 
