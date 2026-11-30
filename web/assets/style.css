@@ -130,11 +130,11 @@ kbd {
 
 .brand small {
   display: block;
-  font-size: 0.62rem;
+  font-size: 0.64rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.06em;
   color: var(--muted-2);
-  text-transform: uppercase;
+  text-transform: none;
   line-height: 1.2;
 }
 

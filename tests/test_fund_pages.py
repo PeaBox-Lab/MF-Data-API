@@ -78,6 +78,8 @@ def test_generate_fund_pages_and_json(tmp_path):
     assert "INF000000001" in page
     assert "Pending source" in page
     assert "Not available" in page
+    assert "Mutual Funds Data by PeaBox Labs" in page
+    assert 'href="https://peabox.in"' in page
 
     other = (out / "100002.html").read_text(encoding="utf-8")
     assert "Priority fund" not in other
