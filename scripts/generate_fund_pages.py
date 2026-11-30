@@ -7,8 +7,9 @@ Usage:
 
 The generated pages and JSON are additive: existing NAV API exports are not
 modified.  AUM comes from the ingested AMFI AAUM table, top holdings from AMC
-portfolio disclosures, and TER/risk metrics from Charlie API's public feeds.
-Values without a source stay clearly unavailable rather than being estimated.
+portfolio disclosures, and TER/returns/peer/risk metrics from Charlie API's
+public feeds.  Values without a source stay clearly unavailable rather than
+being estimated.
 """
 
 from __future__ import annotations
@@ -200,7 +201,7 @@ def _risk_value(values: dict, key: str, suffix: str = "") -> str:
 
 def risk_detail(card: dict) -> str:
     periods = card.get("riskMetrics") or {}
-    for period in ("3Y", "1Y", "5Y"):
+    for period in ("3Y", "1Y", "5Y", "10Y"):
         values = periods.get(period)
         if not isinstance(values, dict) or not values:
             continue
@@ -213,6 +214,108 @@ def risk_detail(card: dict) -> str:
         label = " · ".join(parts)
         return esc(f"{label} · {as_of}" if as_of else label)
     return '<span class="muted">Not available</span>'
+
+
+def returns_detail(card: dict) -> str:
+    parts = []
+    since = card.get("sinceInceptionCagr")
+    if since is not None:
+        parts.append(f"Since inception {float(since):.2f}%")
+    periods = card.get("riskMetrics") or {}
+    for period in ("3Y", "1Y", "5Y", "10Y"):
+        values = periods.get(period)
+        if isinstance(values, dict) and "trailingCagr" in values:
+            parts.append(f"{period} {_risk_value(values, 'trailingCagr', '%')}")
+            break
+    return esc(" · ".join(parts)) if parts else '<span class="muted">Not available</span>'
+
+
+def peer_detail(card: dict) -> str:
+    peer = card.get("peerGroup") or {}
+    periods = peer.get("periods") or {}
+    for period in ("3Y", "1Y", "5Y", "10Y"):
+        values = periods.get(period)
+        if not isinstance(values, dict) or "trailingCagr" not in values:
+            continue
+        label = f"{period} median {float(values['trailingCagr']):.2f}%"
+        if values.get("sampleCount"):
+            label += f" (n={values['sampleCount']})"
+        return esc(label)
+    return '<span class="muted">Not available</span>'
+
+
+def returns_section(card: dict) -> str:
+    fund_periods = card.get("riskMetrics") or {}
+    peer = card.get("peerGroup") or {}
+    peer_periods = peer.get("periods") or {}
+    since = card.get("sinceInceptionCagr")
+    has_fund_returns = since is not None or any(
+        isinstance(values, dict) and "trailingCagr" in values
+        for values in fund_periods.values()
+    )
+    if not has_fund_returns and not peer_periods:
+        return (
+            '<section class="card" style="padding:24px;margin-top:24px">'
+            "<h2>Returns &amp; peer comparison</h2>"
+            '<p class="muted">Not available — no sourced return or peer data for this scheme.</p>'
+            "</section>"
+        )
+
+    def row(label: str, fund_value, peer_value, sample=None) -> str:
+        fund_text = "—" if fund_value is None else f"{float(fund_value):.2f}%"
+        peer_text = "—" if peer_value is None else f"{float(peer_value):.2f}%"
+        if fund_value is None or peer_value is None:
+            difference = "—"
+        else:
+            difference = f"{float(fund_value) - float(peer_value):+.2f} pp"
+        sample_text = "—" if sample in (None, "") else esc(sample)
+        return (
+            "<tr>"
+            f"<td>{esc(label)}</td>"
+            f"<td>{fund_text}</td>"
+            f"<td>{peer_text}</td>"
+            f"<td>{difference}</td>"
+            f"<td>{sample_text}</td>"
+            "</tr>"
+        )
+
+    rows = [row("Since inception", since, None)]
+    for period in ("1Y", "3Y", "5Y", "10Y"):
+        values = fund_periods.get(period)
+        peer_values = peer_periods.get(period)
+        fund_value = values.get("trailingCagr") if isinstance(values, dict) else None
+        peer_value = peer_values.get("trailingCagr") if isinstance(peer_values, dict) else None
+        sample = peer_values.get("sampleCount") if isinstance(peer_values, dict) else None
+        if fund_value is not None or peer_value is not None:
+            rows.append(row(period, fund_value, peer_value, sample))
+
+    foot = []
+    if card.get("riskAsOf"):
+        foot.append(f"As of {esc(card['riskAsOf'])}")
+    if peer.get("peerCount"):
+        foot.append(f"Peer group: {esc(peer['peerCount'])} schemes")
+    if peer.get("category"):
+        foot.append(f"Category {esc(peer['category'])}")
+    sources = []
+    if card.get("sinceInceptionSourceUrl"):
+        sources.append(source_link(card["sinceInceptionSourceUrl"], "daily NAV history"))
+    if card.get("riskSourceUrl"):
+        sources.append(source_link(card["riskSourceUrl"], "metrics"))
+    if sources:
+        foot.append(f"Sources: {' · '.join(sources)}")
+    foot.append("Since-inception CAGR is NAV-only and excludes distributions.")
+
+    return (
+        '<section class="card returns-section" style="padding:24px;margin-top:24px">'
+        "<h2>Returns &amp; peer comparison</h2>"
+        '<div class="table-wrap" style="margin-top:10px">'
+        "<table><thead><tr><th>Period</th><th>Fund CAGR</th><th>Peer median CAGR</th>"
+        "<th>Difference</th><th>Peer sample</th></tr></thead><tbody>"
+        + "".join(rows)
+        + "</tbody></table></div>"
+        f'<p class="muted text-sm" style="margin-top:10px">{" · ".join(foot)}</p>'
+        "</section>"
+    )
 
 
 def costs_risks_section(card: dict) -> str:
@@ -252,7 +355,7 @@ def costs_risks_section(card: dict) -> str:
             "<th>Max drawdown</th></tr></thead><tbody>"
         )
         rows = []
-        for period in ("1Y", "3Y", "5Y"):
+        for period in ("1Y", "3Y", "5Y", "10Y"):
             values = periods.get(period)
             if not isinstance(values, dict) or not values:
                 continue
@@ -330,6 +433,8 @@ def fund_page_html(card: dict, *, base_url: str = "", generated_at: str = "") ->
             _detail("AAUM reporting", aum_note),
             _detail("Expense ratio", expense_ratio_detail(card)),
             _detail("Portfolio holdings", holdings_detail),
+            _detail("Returns (CAGR)", returns_detail(card)),
+            _detail("Peer comparison", peer_detail(card)),
             _detail("Risk metrics", risk_detail(card)),
         ]
     )
@@ -347,7 +452,7 @@ def fund_page_html(card: dict, *, base_url: str = "", generated_at: str = "") ->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{esc(name)} — Fund card — MF Data API</title>
-  <meta name="description" content="Fund card for {esc(name)} ({esc(card['fundHouse'])}): latest NAV, AMFI quarterly AAUM, top holdings and scheme metadata.">
+  <meta name="description" content="Fund card for {esc(name)} ({esc(card['fundHouse'])}): latest NAV, AMFI quarterly AAUM, top holdings, TER, CAGR, peer medians and scheme metadata.">
   <meta name="theme-color" content="#060b16">
   <link rel="canonical" href="{esc(canonical)}">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -420,12 +525,15 @@ def fund_page_html(card: dict, *, base_url: str = "", generated_at: str = "") ->
 
       {holdings_section(card)}
 
+      {returns_section(card)}
+
       {costs_risks_section(card)}
 
       <div class="note" style="margin-top:24px;max-width:900px">
         <strong>About this card.</strong> {esc(NOTES['aum'])} {esc(NOTES['nav'])}
         Sourced values are not estimated: {esc(NOTES['expenseRatio'])}
-        {esc(NOTES['holdings'])} {esc(NOTES['risk'])}
+        {esc(NOTES['holdings'])} {esc(NOTES['returns'])} {esc(NOTES['peer'])}
+        {esc(NOTES['risk'])}
         {f' Generated: {esc(generated_at)}.' if generated_at else ''}
       </div>
 

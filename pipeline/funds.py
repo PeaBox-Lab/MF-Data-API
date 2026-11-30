@@ -2,9 +2,10 @@
 
 Only fields with a real source are populated.  AUM comes from AMFI's scheme-wise
 AAUM RSS feeds; NAV changes come from observed NAV history.  Portfolio holdings
-are a compact top-N snapshot from Charlie API's index of AMC disclosures.  TER
-and risk metrics come from Charlie API's public LNAV/TER and metrics endpoints.
-Missing values stay explicitly unavailable instead of being estimated.
+are a compact top-N snapshot from Charlie API's index of AMC disclosures.  TER,
+returns, peer medians and risk metrics come from Charlie API's public TER,
+metrics and NAV-history endpoints.  Missing values stay explicitly unavailable
+instead of being estimated.
 """
 
 from __future__ import annotations
@@ -42,6 +43,15 @@ NOTES = {
     "risk": (
         "Period-wise risk metrics (CAGR, AMFI volatility, beta, alpha, Sharpe, Sortino "
         "and max drawdown) come from Charlie API's metrics feed and are not estimated here."
+    ),
+    "returns": (
+        "1Y/3Y/5Y/10Y trailing CAGR comes from Charlie API's metrics feed. Since-inception "
+        "CAGR is calculated from the first and last values of Charlie API's daily NAV "
+        "history; it is a NAV CAGR and excludes distributions."
+    ),
+    "peer": (
+        "Peer figures are category-median trailing CAGR values from the same metrics feed, "
+        "with the source's peer count and period sample counts. They are medians, not a rank."
     ),
 }
 
@@ -207,6 +217,15 @@ def build_fund_card(row: Mapping) -> dict:
     ter_date = _get(row, "ter_date") or details.get("terDate") or None
     details_source = _get(row, "details_source") or details.get("source") or None
     details_source_url = _get(row, "details_source_url") or None
+    peer_group = details.get("peer")
+    if not isinstance(peer_group, dict):
+        peer_group = {}
+    peer_source_periods = peer_group.get("periods")
+    peer_periods = peer_source_periods if isinstance(peer_source_periods, dict) else {}
+    peer_group = {**peer_group, "periods": peer_periods}
+    since_inception = details.get("sinceInception")
+    if not isinstance(since_inception, dict):
+        since_inception = {}
 
     card = {
         "schemeCode": code,
@@ -242,6 +261,23 @@ def build_fund_card(row: Mapping) -> dict:
         "holdingsSource": _get(row, "holdings_source") or None,
         "holdingsSourceUrl": _get(row, "holdings_source_url") or None,
         "holdingsUpdatedAt": _get(row, "holdings_updated_at") or None,
+        "sinceInceptionCagr": _number(since_inception.get("cagr")),
+        "sinceInceptionStartDate": since_inception.get("startDate") or None,
+        "sinceInceptionEndDate": since_inception.get("endDate") or None,
+        "sinceInceptionYears": _number(since_inception.get("years")),
+        "sinceInceptionSourceUrl": since_inception.get("sourceUrl") or None,
+        "sinceInceptionMethod": since_inception.get("method") or None,
+        "returnsStatus": (
+            "Available"
+            if since_inception.get("cagr") is not None
+            or any(
+                isinstance(values, dict) and "trailingCagr" in values
+                for values in risk_metrics.values()
+            )
+            else "Not available"
+        ),
+        "peerGroup": peer_group,
+        "peerStatus": "Available" if peer_periods else "Not available",
         "riskStatus": "Available" if risk_metrics else "Not available",
         "riskMetrics": risk_metrics,
         "riskAsOf": details.get("dataAsOf") or None,
@@ -361,6 +397,8 @@ def group_summary(cards: Iterable[dict]) -> list[dict]:
         with_aum = [card for card in subset if card["avgAumCrore"] is not None]
         with_holdings = [card for card in subset if card["topHoldings"]]
         with_ter = [card for card in subset if card["expenseRatio"] is not None]
+        with_returns = [card for card in subset if card["returnsStatus"] == "Available"]
+        with_peer = [card for card in subset if card["peerStatus"] == "Available"]
         with_risk = [card for card in subset if card["riskMetrics"]]
         summary.append(
             {
@@ -371,6 +409,8 @@ def group_summary(cards: Iterable[dict]) -> list[dict]:
                 "withAum": len(with_aum),
                 "withHoldings": len(with_holdings),
                 "withExpenseRatio": len(with_ter),
+                "withReturns": len(with_returns),
+                "withPeerComparison": len(with_peer),
                 "withRiskMetrics": len(with_risk),
                 "totalAumCrore": round(sum(card["avgAumCrore"] for card in with_aum), 2),
             }
@@ -388,6 +428,8 @@ def holdings_payload(cards: list[dict]) -> dict:
             "nav": "AMFI NAV history",
             "holdings": "Charlie API index of SEBI-mandated AMC portfolio disclosures",
             "expenseRatio": "Charlie API TER feed",
+            "returns": "Charlie API metrics feed and daily NAV history",
+            "peer": "Charlie API category-median metrics feed",
             "risk": "Charlie API metrics feed",
         },
         "notes": NOTES,

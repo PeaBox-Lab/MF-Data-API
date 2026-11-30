@@ -28,6 +28,8 @@ def test_holdings_cards_render_top_holdings():
     assert "weightPercent" in script
     assert "fund.expenseRatio" in script
     assert "fund.riskMetrics" in script
+    assert "fund.peerGroup" in script
     overview = (ROOT / "web" / "holdings.html").read_text(encoding="utf-8")
     assert "Charlie API" in overview
     assert "up to 20 top holdings" in overview
+    assert "category peer medians" in overview

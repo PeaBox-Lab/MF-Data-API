@@ -63,7 +63,7 @@ DATA_SOURCES = [
         "region": "India",
         "coverage": (
             "Indian mutual funds & ETFs, NPS, SIF, GIFT City funds — latest/historical NAV, "
-            "holdings, TER and derived risk metrics."
+            "holdings, TER, trailing CAGR, category peer medians and derived risk metrics."
         ),
         "auth": "Unauthenticated",
         "rate_limit": "50 req / 10 s",

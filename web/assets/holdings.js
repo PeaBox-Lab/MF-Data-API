@@ -65,11 +65,22 @@
       parts.push(`<span>TER <strong>${escapeHtml(pct(fund.expenseRatio))}</strong></span>`);
     }
     const periods = fund.riskMetrics || {};
-    const risk = periods["3Y"] || periods["1Y"] || periods["5Y"];
+    const period = ["3Y", "1Y", "5Y", "10Y"].find((key) => periods[key]);
+    const risk = period ? periods[period] : null;
+    if (risk && risk.trailingCagr !== undefined && risk.trailingCagr !== null) {
+      parts.push(
+        `<span>${period} CAGR <strong>${escapeHtml(pct(risk.trailingCagr))}</strong></span>`
+      );
+    }
     if (risk && risk.sharpeRatio !== undefined && risk.sharpeRatio !== null) {
-      const period = periods["3Y"] ? "3Y" : periods["1Y"] ? "1Y" : "5Y";
       parts.push(
         `<span>${period} Sharpe <strong>${escapeHtml(Number(risk.sharpeRatio).toFixed(2))}</strong></span>`
+      );
+    }
+    const peer = ((fund.peerGroup || {}).periods || {})[period];
+    if (peer && peer.trailingCagr !== undefined && peer.trailingCagr !== null) {
+      parts.push(
+        `<span>Peer median <strong>${escapeHtml(pct(peer.trailingCagr))}</strong></span>`
       );
     }
     return parts.length

@@ -110,14 +110,33 @@ def _seed_db(tmp_path):
                                 "sharpeRatio": 0.41,
                                 "sortinoRatio": 0.58,
                                 "maxDrawdown": -19.54,
-                            }
+                            },
+                            "10Y": {"trailingCagr": 17.16, "sharpeRatio": 0.59},
+                        },
+                        "peer": {
+                            "category": "Equity Scheme - Large Cap Fund",
+                            "peerCount": 152,
+                            "periods": {
+                                "3Y": {"trailingCagr": 12.5, "sampleCount": 118},
+                                "10Y": {"trailingCagr": 13.1, "sampleCount": 90},
+                            },
+                            "sourceUrl": "https://api.charliealpha.in/v1/mf/metrics/100001",
+                        },
+                        "sinceInception": {
+                            "cagr": 20.13,
+                            "startDate": "2013-01-02",
+                            "endDate": "2026-11-27",
+                            "startNav": 14.105,
+                            "endNav": 183.525,
+                            "years": 13.9,
+                            "sourceUrl": "https://api.charliealpha.in/v1/mf/hnav/100001",
                         },
                         "terUrl": "https://api.charliealpha.in/v1/mf/ter/100001",
                         "metricsUrl": "https://api.charliealpha.in/v1/mf/metrics/100001",
-                        "source": "Charlie API (TER and derived risk metrics)",
+                        "source": "Charlie API (TER, returns, risk metrics and NAV history)",
                     }
                 ),
-                "Charlie API (TER and derived risk metrics)",
+                "Charlie API (TER, returns, risk metrics and NAV history)",
                 "https://api.charliealpha.in/v1/mf/metrics/100001",
                 "2026-11-30T00:00:00+00:00",
             ),
@@ -159,6 +178,13 @@ def test_generate_fund_pages_and_json(tmp_path):
     assert "3Y Sharpe 0.41" in page
     assert "CAGR 12.91%" in page
     assert "As of 2026-11-27" in page
+    assert "Returns &amp; peer comparison" in page
+    assert "Since inception" in page
+    assert "20.13%" in page
+    assert "Peer median CAGR" in page
+    assert "12.50%" in page
+    assert "+0.41 pp" in page
+    assert "10Y" in page
     assert "Mutual Funds Data by PeaBox Labs" in page
     assert 'href="https://peabox.in"' in page
     assert 'id="nav-fund-search"' in page
@@ -179,13 +205,21 @@ def test_generate_fund_pages_and_json(tmp_path):
     assert payload["funds"][0]["expenseRatioStatus"] == "Available"
     assert payload["funds"][0]["riskStatus"] == "Available"
     assert payload["funds"][0]["riskMetrics"]["3Y"]["sharpeRatio"] == 0.41
+    assert payload["funds"][0]["returnsStatus"] == "Available"
+    assert payload["funds"][0]["sinceInceptionCagr"] == 20.13
+    assert payload["funds"][0]["peerStatus"] == "Available"
+    assert payload["funds"][0]["peerGroup"]["periods"]["3Y"]["trailingCagr"] == 12.5
     assert payload["funds"][1]["avgAumCrore"] is None
     assert payload["funds"][1]["holdingsStatus"] == "Pending source"
     assert payload["funds"][1]["expenseRatioStatus"] == "Pending source"
+    assert payload["funds"][1]["returnsStatus"] == "Not available"
+    assert payload["funds"][1]["peerStatus"] == "Not available"
     assert payload["funds"][1]["riskStatus"] == "Not available"
     equity_summary = next(row for row in payload["summary"] if row["group"] == "Equity")
     assert equity_summary["withHoldings"] == 1
     assert equity_summary["withExpenseRatio"] == 1
+    assert equity_summary["withReturns"] == 1
+    assert equity_summary["withPeerComparison"] == 1
     assert equity_summary["withRiskMetrics"] == 1
     assert {row["group"] for row in payload["summary"]} == {
         "Equity",

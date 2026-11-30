@@ -263,8 +263,9 @@ python scripts/build_site.py --out public
 python -m http.server 8080 --directory public
 ```
 
-To include enriched public fund cards (AAUM, top holdings, TER and risk metrics),
-run the sourced syncs before the export (TER and risk come from Charlie API):
+To include enriched public fund cards (AAUM, top holdings, TER, CAGR, peer medians
+and risk metrics), run the sourced syncs before the export (these come from
+Charlie API):
 
 ```bash
 python scripts/sync_aum.py

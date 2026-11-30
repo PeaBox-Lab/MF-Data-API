@@ -147,13 +147,31 @@ def test_fund_card_exposes_sourced_ter_and_risk_metrics():
                     "terDate": "2026-11-28",
                     "dataAsOf": "2026-11-27",
                     "benchmark": "NIFTY LARGEMIDCAP 250",
-                    "periods": {"3Y": {"sharpeRatio": 0.41, "trailingCagr": 12.91}},
+                    "periods": {
+                        "3Y": {"sharpeRatio": 0.41, "trailingCagr": 12.91},
+                        "10Y": {"sharpeRatio": 0.59, "trailingCagr": 17.16},
+                    },
+                    "peer": {
+                        "category": "Equity Scheme - Large & Mid Cap Fund",
+                        "peerCount": 152,
+                        "periods": {"3Y": {"trailingCagr": 12.5, "sampleCount": 118}},
+                        "sourceUrl": "https://api.charliealpha.in/v1/mf/metrics/118834",
+                    },
+                    "sinceInception": {
+                        "cagr": 20.13,
+                        "startDate": "2013-01-02",
+                        "endDate": "2026-11-27",
+                        "startNav": 14.105,
+                        "endNav": 183.525,
+                        "years": 13.9,
+                        "sourceUrl": "https://api.charliealpha.in/v1/mf/hnav/118834",
+                    },
                     "terUrl": "https://api.charliealpha.in/v1/mf/ter/118834",
                     "metricsUrl": "https://api.charliealpha.in/v1/mf/metrics/118834",
-                    "source": "Charlie API (TER and derived risk metrics)",
+                    "source": "Charlie API (TER, returns, risk metrics and NAV history)",
                 }
             ),
-            "details_source": "Charlie API (TER and derived risk metrics)",
+            "details_source": "Charlie API (TER, returns, risk metrics and NAV history)",
             "details_source_url": "https://api.charliealpha.in/v1/mf/metrics/118834",
         }
     )
@@ -162,10 +180,19 @@ def test_fund_card_exposes_sourced_ter_and_risk_metrics():
     assert card["expenseRatioStatus"] == "Available"
     assert card["expenseRatioAsOf"] == "2026-11-28"
     assert card["expenseRatioSourceUrl"].endswith("/ter/118834")
+    assert card["returnsStatus"] == "Available"
+    assert card["sinceInceptionCagr"] == 20.13
+    assert card["sinceInceptionStartDate"] == "2013-01-02"
+    assert card["sinceInceptionEndDate"] == "2026-11-27"
+    assert card["sinceInceptionSourceUrl"].endswith("/hnav/118834")
+    assert card["peerStatus"] == "Available"
+    assert card["peerGroup"]["peerCount"] == 152
+    assert card["peerGroup"]["periods"]["3Y"]["trailingCagr"] == 12.5
     assert card["riskStatus"] == "Available"
     assert card["riskAsOf"] == "2026-11-27"
     assert card["riskBenchmark"] == "NIFTY LARGEMIDCAP 250"
     assert card["riskMetrics"]["3Y"]["sharpeRatio"] == 0.41
+    assert card["riskMetrics"]["10Y"]["trailingCagr"] == 17.16
     assert card["riskSourceUrl"].endswith("/metrics/118834")
 
 
@@ -215,5 +242,7 @@ def test_group_summary_counts_only_real_aum(tmp_path):
     summary = {row["group"]: row for row in group_summary(cards)}
     assert summary[EQUITY]["withAum"] == 1
     assert summary[EQUITY]["withHoldings"] == 0
+    assert summary[EQUITY]["withReturns"] == 0
+    assert summary[EQUITY]["withPeerComparison"] == 0
     assert summary[EQUITY]["totalAumCrore"] == 1500.0
     assert summary[DEBT]["withAum"] == 0
