@@ -263,6 +263,19 @@ python scripts/build_site.py --out public
 python -m http.server 8080 --directory public
 ```
 
+To include enriched public fund cards (AAUM, top holdings, TER and risk metrics),
+run the sourced syncs before the export (TER and risk come from Charlie API):
+
+```bash
+python scripts/sync_aum.py
+python scripts/sync_holdings.py
+python scripts/sync_fund_details.py
+python scripts/generate_fund_pages.py --out public/funds --api-dir public/api/v1
+```
+
+These steps are unauthenticated, additive and non-fatal; a scheme with no source
+row stays labelled “Pending source” or “Not available”.
+
 Static exports of full history can be large (hundreds of MB for three years).
 Use `python -m pipeline export --out public --history-days 365` if you need a
 smaller tree.

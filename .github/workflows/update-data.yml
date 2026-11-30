@@ -125,7 +125,7 @@ jobs:
     name: Recalculate KPI and analytics tables
     needs: sync
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
 
     steps:
       - name: Check out repository
@@ -153,6 +153,7 @@ jobs:
           python scripts/calc_analytics.py
           python scripts/sync_aum.py
           python scripts/sync_holdings.py
+          python scripts/sync_fund_details.py
 
       - name: Checkpoint SQLite WAL
         run: python -c "import sqlite3; c=sqlite3.connect('data/mfdata.db'); c.execute('PRAGMA wal_checkpoint(TRUNCATE)'); c.close()"

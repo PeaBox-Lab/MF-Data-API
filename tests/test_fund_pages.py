@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 
 from pipeline.aum import ensure_schema as ensure_aum_schema
+from pipeline.details import ensure_schema as ensure_details_schema
 from pipeline.holdings import ensure_schema as ensure_holdings_schema
 from pipeline.store import Store
 from scripts.generate_fund_pages import generate
@@ -42,6 +43,7 @@ def _seed_db(tmp_path):
         )
         ensure_aum_schema(conn)
         ensure_holdings_schema(conn)
+        ensure_details_schema(conn)
         conn.execute(
             "INSERT INTO scheme_aum (scheme_code, aum_lacs, quarter, source, updated_at) "
             "VALUES (?, ?, ?, ?, ?)",
@@ -86,6 +88,40 @@ def _seed_db(tmp_path):
                 "2026-11-30T00:00:00+00:00",
             ),
         )
+        conn.execute(
+            "INSERT INTO scheme_details (scheme_code, ter, ter_date, details_json, source, "
+            "source_url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                100001,
+                0.84,
+                "2026-11-28",
+                json.dumps(
+                    {
+                        "ter": 0.84,
+                        "terDate": "2026-11-28",
+                        "dataAsOf": "2026-11-27",
+                        "benchmark": "NIFTY 50",
+                        "periods": {
+                            "3Y": {
+                                "trailingCagr": 12.91,
+                                "volatility": 16.17,
+                                "beta": 1.0,
+                                "alpha": -0.05,
+                                "sharpeRatio": 0.41,
+                                "sortinoRatio": 0.58,
+                                "maxDrawdown": -19.54,
+                            }
+                        },
+                        "terUrl": "https://api.charliealpha.in/v1/mf/ter/100001",
+                        "metricsUrl": "https://api.charliealpha.in/v1/mf/metrics/100001",
+                        "source": "Charlie API (TER and derived risk metrics)",
+                    }
+                ),
+                "Charlie API (TER and derived risk metrics)",
+                "https://api.charliealpha.in/v1/mf/metrics/100001",
+                "2026-11-30T00:00:00+00:00",
+            ),
+        )
         conn.commit()
     return db
 
@@ -117,8 +153,12 @@ def test_generate_fund_pages_and_json(tmp_path):
     assert "As of 2026-10-31" in page
     assert "Equity 98.00%" in page
     assert "Charlie API" in page
-    assert "Pending source" in page
-    assert "Not available" in page
+    assert "Costs &amp; risk" in page
+    assert "Expense ratio (TER)" in page
+    assert "0.84%" in page
+    assert "3Y Sharpe 0.41" in page
+    assert "CAGR 12.91%" in page
+    assert "As of 2026-11-27" in page
     assert "Mutual Funds Data by PeaBox Labs" in page
     assert 'href="https://peabox.in"' in page
     assert 'id="nav-fund-search"' in page
@@ -126,6 +166,7 @@ def test_generate_fund_pages_and_json(tmp_path):
 
     other = (out / "100002.html").read_text(encoding="utf-8")
     assert "Priority fund" not in other
+    assert "Pending source" in other
     assert "Not available" in other
 
     payload = json.loads((api / "holdings" / "funds.json").read_text(encoding="utf-8"))
@@ -134,10 +175,18 @@ def test_generate_fund_pages_and_json(tmp_path):
     assert payload["funds"][0]["holdingsStatus"] == "Available"
     assert payload["funds"][0]["holdingsAsOf"] == "2026-10-31"
     assert payload["funds"][0]["topHoldings"][0]["weightPercent"] == 6.33
+    assert payload["funds"][0]["expenseRatio"] == 0.84
+    assert payload["funds"][0]["expenseRatioStatus"] == "Available"
+    assert payload["funds"][0]["riskStatus"] == "Available"
+    assert payload["funds"][0]["riskMetrics"]["3Y"]["sharpeRatio"] == 0.41
     assert payload["funds"][1]["avgAumCrore"] is None
     assert payload["funds"][1]["holdingsStatus"] == "Pending source"
+    assert payload["funds"][1]["expenseRatioStatus"] == "Pending source"
+    assert payload["funds"][1]["riskStatus"] == "Not available"
     equity_summary = next(row for row in payload["summary"] if row["group"] == "Equity")
     assert equity_summary["withHoldings"] == 1
+    assert equity_summary["withExpenseRatio"] == 1
+    assert equity_summary["withRiskMetrics"] == 1
     assert {row["group"] for row in payload["summary"]} == {
         "Equity",
         "Debt",

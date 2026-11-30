@@ -6,8 +6,9 @@ Usage:
         --base-url https://mfdata.peabox.in
 
 The generated pages and JSON are additive: existing NAV API exports are not
-modified.  AUM comes from the ingested AMFI AAUM table, top holdings from the
-ingested AMC portfolio disclosures, and expense ratio/risk remain unavailable.
+modified.  AUM comes from the ingested AMFI AAUM table, top holdings from AMC
+portfolio disclosures, and TER/risk metrics from Charlie API's public feeds.
+Values without a source stay clearly unavailable rather than being estimated.
 """
 
 from __future__ import annotations
@@ -176,6 +177,119 @@ def _stat(label: str, value: str, sub: str = "") -> str:
     )
 
 
+def source_link(url, label: str) -> str:
+    if not url:
+        return esc(label)
+    return f'<a href="{esc(url)}" rel="noopener">{esc(label)}</a>'
+
+
+def expense_ratio_detail(card: dict) -> str:
+    value = card.get("expenseRatio")
+    if value is None:
+        return '<span class="muted">Pending source</span>'
+    label = f"{float(value):.2f}%"
+    as_of = card.get("expenseRatioAsOf")
+    return esc(f"{label} · {as_of}" if as_of else label)
+
+
+def _risk_value(values: dict, key: str, suffix: str = "") -> str:
+    if key not in values:
+        return "—"
+    return f"{float(values[key]):.2f}{suffix}"
+
+
+def risk_detail(card: dict) -> str:
+    periods = card.get("riskMetrics") or {}
+    for period in ("3Y", "1Y", "5Y"):
+        values = periods.get(period)
+        if not isinstance(values, dict) or not values:
+            continue
+        parts = []
+        if "sharpeRatio" in values:
+            parts.append(f"{period} Sharpe {_risk_value(values, 'sharpeRatio')}")
+        if "trailingCagr" in values:
+            parts.append(f"CAGR {_risk_value(values, 'trailingCagr', '%')}")
+        as_of = card.get("riskAsOf")
+        label = " · ".join(parts)
+        return esc(f"{label} · {as_of}" if as_of else label)
+    return '<span class="muted">Not available</span>'
+
+
+def costs_risks_section(card: dict) -> str:
+    ter = card.get("expenseRatio")
+    periods = card.get("riskMetrics") or {}
+    if ter is None and not periods:
+        return (
+            '<section class="card" style="padding:24px;margin-top:24px">'
+            "<h2>Costs &amp; risk</h2>"
+            '<p class="muted">Not available — no sourced TER or risk metrics for this scheme.</p>'
+            "</section>"
+        )
+
+    parts = [
+        '<section class="card costs-risks-section" style="padding:24px;margin-top:24px">',
+        "<h2>Costs &amp; risk</h2>",
+    ]
+    if ter is None:
+        parts.append('<p class="muted">Expense ratio: Pending source</p>')
+    else:
+        as_of = card.get("expenseRatioAsOf") or "date unavailable"
+        source = source_link(card.get("expenseRatioSourceUrl"), card.get("expenseRatioSource") or "Charlie API")
+        parts.append(
+            '<div class="detail-row">'
+            '<span class="detail-label">Expense ratio (TER)</span>'
+            f'<span class="detail-value">{float(ter):.2f}% · {esc(as_of)}</span>'
+            "</div>"
+            f'<p class="muted text-sm">TER source: {source}</p>'
+        )
+
+    if periods:
+        header = (
+            "<h3 style=\"margin-top:20px\">Risk metrics</h3>"
+            '<div class="table-wrap" style="margin-top:10px">'
+            "<table><thead><tr><th>Period</th><th>Trailing CAGR</th><th>Volatility</th>"
+            "<th>Beta</th><th>Alpha</th><th>Sharpe</th><th>Sortino</th>"
+            "<th>Max drawdown</th></tr></thead><tbody>"
+        )
+        rows = []
+        for period in ("1Y", "3Y", "5Y"):
+            values = periods.get(period)
+            if not isinstance(values, dict) or not values:
+                continue
+            rows.append(
+                "<tr>"
+                f"<td>{esc(period)}</td>"
+                f"<td>{_risk_value(values, 'trailingCagr', '%')}</td>"
+                f"<td>{_risk_value(values, 'volatility', '%')}</td>"
+                f"<td>{_risk_value(values, 'beta')}</td>"
+                f"<td>{_risk_value(values, 'alpha')}</td>"
+                f"<td>{_risk_value(values, 'sharpeRatio')}</td>"
+                f"<td>{_risk_value(values, 'sortinoRatio')}</td>"
+                f"<td>{_risk_value(values, 'maxDrawdown', '%')}</td>"
+                "</tr>"
+            )
+        as_of = card.get("riskAsOf")
+        benchmark = card.get("riskBenchmark")
+        foot = []
+        if as_of:
+            foot.append(f"As of {esc(as_of)}")
+        if benchmark:
+            foot.append(f"Benchmark {esc(benchmark)}")
+        source = source_link(card.get("riskSourceUrl"), card.get("riskSource") or "Charlie API")
+        foot.append(f"Source: {source}")
+        parts.extend(
+            [
+                header,
+                "".join(rows),
+                "</tbody></table></div>",
+                f'<p class="muted text-sm" style="margin-top:10px">{" · ".join(foot)}</p>',
+            ]
+        )
+
+    parts.append("</section>")
+    return "".join(parts)
+
+
 def fund_page_html(card: dict, *, base_url: str = "", generated_at: str = "") -> str:
     """Render a single self-contained fund card page."""
 
@@ -214,9 +328,9 @@ def fund_page_html(card: dict, *, base_url: str = "", generated_at: str = "") ->
             _detail("ISIN (IDCW)", esc(card["isinDivReinvestment"] or "—")),
             _detail("AAUM", esc(aum_text(card))),
             _detail("AAUM reporting", aum_note),
-            _detail("Expense ratio", '<span class="muted">Pending source</span>'),
+            _detail("Expense ratio", expense_ratio_detail(card)),
             _detail("Portfolio holdings", holdings_detail),
-            _detail("Risk metrics", '<span class="muted">Not available</span>'),
+            _detail("Risk metrics", risk_detail(card)),
         ]
     )
     stats = "".join(
@@ -306,9 +420,11 @@ def fund_page_html(card: dict, *, base_url: str = "", generated_at: str = "") ->
 
       {holdings_section(card)}
 
+      {costs_risks_section(card)}
+
       <div class="note" style="margin-top:24px;max-width:900px">
         <strong>About this card.</strong> {esc(NOTES['aum'])} {esc(NOTES['nav'])}
-        Expense ratio, holdings and risk metrics are not estimated: {esc(NOTES['expenseRatio'])}
+        Sourced values are not estimated: {esc(NOTES['expenseRatio'])}
         {esc(NOTES['holdings'])} {esc(NOTES['risk'])}
         {f' Generated: {esc(generated_at)}.' if generated_at else ''}
       </div>

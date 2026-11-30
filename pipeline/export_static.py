@@ -61,7 +61,10 @@ DATA_SOURCES = [
     {
         "name": "Charlie API (charliealpha.in)",
         "region": "India",
-        "coverage": "Indian mutual funds & ETFs, NPS, SIF, GIFT City funds — latest/historical NAV, holdings.",
+        "coverage": (
+            "Indian mutual funds & ETFs, NPS, SIF, GIFT City funds — latest/historical NAV, "
+            "holdings, TER and derived risk metrics."
+        ),
         "auth": "Unauthenticated",
         "rate_limit": "50 req / 10 s",
         "base_url": "https://api.charliealpha.in/v1",

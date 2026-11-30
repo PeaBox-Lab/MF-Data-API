@@ -101,16 +101,17 @@
 
       <div class="note" style="margin-top:28px;max-width:900px">
         <strong>Phase 1 scope.</strong> Fund cards show scheme metadata, latest NAV, NAV-derived changes,
-        AMFI quarterly Average AUM (AAUM) and up to 20 top holdings from sourced AMC portfolio disclosures.
-        Holdings are labelled “Pending source” when no disclosure is available; expense ratio and risk ratios
-        are labelled “Pending source” or “Not available” rather than estimated. Section totals use only
+        AMFI quarterly Average AUM (AAUM), up to 20 top holdings from sourced AMC portfolio disclosures,
+        the latest expense ratio (TER) and period-wise risk metrics. Values are labelled “Pending source”
+        or “Not available” when no source row exists; nothing is estimated. Section totals use only
         schemes with a sourced AAUM row.
         <br><br>
         <strong>Sources:</strong>
         <a href="https://www.amfiindia.com/aum-data/classified-average-aum" rel="noopener">AMFI classified AAUM</a>,
         the <a href="data-sources.html">NAV feeds</a> and
-        <a href="https://charliealpha.in/holdings-status" rel="noopener">AMC portfolio disclosures indexed by Charlie API</a>.
-        Data is refreshed after each scheduled update.
+        <a href="https://api.charliealpha.in/v1" rel="noopener">Charlie API</a> for
+        <a href="https://charliealpha.in/holdings-status" rel="noopener">AMC portfolio disclosures</a>,
+        TER and derived risk metrics. Data is refreshed after each scheduled update.
       </div>
     </div>
   </main>

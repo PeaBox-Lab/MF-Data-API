@@ -2,9 +2,9 @@
 
 Only fields with a real source are populated.  AUM comes from AMFI's scheme-wise
 AAUM RSS feeds; NAV changes come from observed NAV history.  Portfolio holdings
-are a compact top-N snapshot from Charlie API's index of AMC disclosures.
-Expense ratio and risk ratios are explicitly marked unavailable, rather than
-filled with placeholder values.
+are a compact top-N snapshot from Charlie API's index of AMC disclosures.  TER
+and risk metrics come from Charlie API's public LNAV/TER and metrics endpoints.
+Missing values stay explicitly unavailable instead of being estimated.
 """
 
 from __future__ import annotations
@@ -30,13 +30,19 @@ NOTES = {
         "INR lakh; card values are also shown in INR crore."
     ),
     "nav": "NAV changes are calculated from stored AMFI NAV history.",
-    "expenseRatio": "Not published in the AMFI NAV/AAUM feeds. Pending a sourced data set.",
+    "expenseRatio": (
+        "Latest TER comes from Charlie API's TER feed and is shown with the "
+        "source date. It is not published in the AMFI NAV/AAUM feeds."
+    ),
     "holdings": (
         "Top holdings come from the latest AMC monthly/fortnightly portfolio "
         "disclosure indexed by Charlie API. Cash rows and non-positive weights are "
         "excluded; weights are percent of NAV at the disclosure date, not live positions."
     ),
-    "risk": "Risk ratios are not estimated from NAV data and are not shown as facts.",
+    "risk": (
+        "Period-wise risk metrics (CAGR, AMFI volatility, beta, alpha, Sharpe, Sortino "
+        "and max drawdown) come from Charlie API's metrics feed and are not estimated here."
+    ),
 }
 
 
@@ -130,10 +136,16 @@ def _get(row: Mapping, key: str, default=None):
         return default
 
 
-def _fmt_pct(value) -> float | None:
-    if value is None:
+def _number(value) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
         return None
-    return round(float(value), 4)
+    return round(number, 4)
+
+
+def _fmt_pct(value) -> float | None:
+    return _number(value)
 
 
 def build_fund_card(row: Mapping) -> dict:
@@ -177,6 +189,25 @@ def build_fund_card(row: Mapping) -> dict:
     except (TypeError, ValueError):
         holdings_count = None
 
+    details: dict = {}
+    raw_details = _get(row, "details_json")
+    if raw_details:
+        try:
+            parsed_details = json.loads(raw_details)
+            if isinstance(parsed_details, dict):
+                details = parsed_details
+        except (json.JSONDecodeError, TypeError):
+            details = {}
+    source_periods = details.get("periods")
+    risk_metrics = source_periods if isinstance(source_periods, dict) else {}
+
+    ter = _number(_get(row, "ter"))
+    if ter is None:
+        ter = _number(details.get("ter"))
+    ter_date = _get(row, "ter_date") or details.get("terDate") or None
+    details_source = _get(row, "details_source") or details.get("source") or None
+    details_source_url = _get(row, "details_source_url") or None
+
     card = {
         "schemeCode": code,
         "schemeName": name,
@@ -197,8 +228,11 @@ def build_fund_card(row: Mapping) -> dict:
         "avgAumCrore": round(float(aum_lacs) / 100, 2) if aum_lacs is not None else None,
         "aumQuarter": _get(row, "quarter") or None,
         "aumSource": _get(row, "source") or None,
-        "expenseRatio": None,
-        "expenseRatioStatus": "Pending source",
+        "expenseRatio": ter,
+        "expenseRatioStatus": "Available" if ter is not None else "Pending source",
+        "expenseRatioAsOf": ter_date,
+        "expenseRatioSource": details_source,
+        "expenseRatioSourceUrl": details.get("terUrl"),
         "holdingsStatus": "Available" if top_holdings else "Pending source",
         "topHoldings": top_holdings,
         "holdingsAsOf": _get(row, "holdings_as_of") or None,
@@ -208,7 +242,14 @@ def build_fund_card(row: Mapping) -> dict:
         "holdingsSource": _get(row, "holdings_source") or None,
         "holdingsSourceUrl": _get(row, "holdings_source_url") or None,
         "holdingsUpdatedAt": _get(row, "holdings_updated_at") or None,
-        "riskStatus": "Not available",
+        "riskStatus": "Available" if risk_metrics else "Not available",
+        "riskMetrics": risk_metrics,
+        "riskAsOf": details.get("dataAsOf") or None,
+        "riskBenchmark": details.get("benchmark") or None,
+        "allTimeMaxDrawdown": _number(details.get("allTimeMaxDrawdown")),
+        "riskSource": details_source,
+        "riskSourceUrl": details_source_url or details.get("metricsUrl") or None,
+        "detailsUpdatedAt": _get(row, "details_updated_at") or None,
         "pageUrl": f"funds/{code}.html",
     }
     return card
@@ -278,6 +319,29 @@ def iter_fund_cards(conn) -> list[dict]:
                 "NULL AS holdings_updated_at",
             ]
         )
+    if "scheme_details" in tables:
+        selects.extend(
+            [
+                "d.ter AS ter",
+                "d.ter_date AS ter_date",
+                "d.details_json AS details_json",
+                "d.source AS details_source",
+                "d.source_url AS details_source_url",
+                "d.updated_at AS details_updated_at",
+            ]
+        )
+        joins.append("LEFT JOIN scheme_details d ON d.scheme_code = s.scheme_code")
+    else:
+        selects.extend(
+            [
+                "NULL AS ter",
+                "NULL AS ter_date",
+                "NULL AS details_json",
+                "NULL AS details_source",
+                "NULL AS details_source_url",
+                "NULL AS details_updated_at",
+            ]
+        )
 
     sql = (
         "SELECT " + ", ".join(selects) + " FROM schemes s "
@@ -296,6 +360,8 @@ def group_summary(cards: Iterable[dict]) -> list[dict]:
         subset = [card for card in cards if card["group"] == group]
         with_aum = [card for card in subset if card["avgAumCrore"] is not None]
         with_holdings = [card for card in subset if card["topHoldings"]]
+        with_ter = [card for card in subset if card["expenseRatio"] is not None]
+        with_risk = [card for card in subset if card["riskMetrics"]]
         summary.append(
             {
                 "group": group,
@@ -304,6 +370,8 @@ def group_summary(cards: Iterable[dict]) -> list[dict]:
                 "priority": sum(1 for card in subset if card["priority"]),
                 "withAum": len(with_aum),
                 "withHoldings": len(with_holdings),
+                "withExpenseRatio": len(with_ter),
+                "withRiskMetrics": len(with_risk),
                 "totalAumCrore": round(sum(card["avgAumCrore"] for card in with_aum), 2),
             }
         )
@@ -319,6 +387,8 @@ def holdings_payload(cards: list[dict]) -> dict:
             "aum": "AMFI scheme-wise Average AUM (AAUM) RSS feeds",
             "nav": "AMFI NAV history",
             "holdings": "Charlie API index of SEBI-mandated AMC portfolio disclosures",
+            "expenseRatio": "Charlie API TER feed",
+            "risk": "Charlie API metrics feed",
         },
         "notes": NOTES,
         "priorityRule": (

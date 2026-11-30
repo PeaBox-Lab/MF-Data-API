@@ -129,6 +129,46 @@ def test_fund_card_exposes_sourced_top_holdings():
     assert card["holdingsSourceUrl"].endswith("/100001")
 
 
+def test_fund_card_exposes_sourced_ter_and_risk_metrics():
+    card = build_fund_card(
+        {
+            "scheme_code": 118834,
+            "scheme_name": "Test Large Cap Fund - Direct Growth",
+            "fund_house": "Test MF",
+            "scheme_type": "Open Ended Schemes",
+            "scheme_category": "Equity Scheme - Large Cap Fund",
+            # Placeholder KPI values must never become the public TER.
+            "expense_ratio": 9.9,
+            "ter": 0.84,
+            "ter_date": "2026-11-28",
+            "details_json": json.dumps(
+                {
+                    "ter": 0.84,
+                    "terDate": "2026-11-28",
+                    "dataAsOf": "2026-11-27",
+                    "benchmark": "NIFTY LARGEMIDCAP 250",
+                    "periods": {"3Y": {"sharpeRatio": 0.41, "trailingCagr": 12.91}},
+                    "terUrl": "https://api.charliealpha.in/v1/mf/ter/118834",
+                    "metricsUrl": "https://api.charliealpha.in/v1/mf/metrics/118834",
+                    "source": "Charlie API (TER and derived risk metrics)",
+                }
+            ),
+            "details_source": "Charlie API (TER and derived risk metrics)",
+            "details_source_url": "https://api.charliealpha.in/v1/mf/metrics/118834",
+        }
+    )
+
+    assert card["expenseRatio"] == 0.84
+    assert card["expenseRatioStatus"] == "Available"
+    assert card["expenseRatioAsOf"] == "2026-11-28"
+    assert card["expenseRatioSourceUrl"].endswith("/ter/118834")
+    assert card["riskStatus"] == "Available"
+    assert card["riskAsOf"] == "2026-11-27"
+    assert card["riskBenchmark"] == "NIFTY LARGEMIDCAP 250"
+    assert card["riskMetrics"]["3Y"]["sharpeRatio"] == 0.41
+    assert card["riskSourceUrl"].endswith("/metrics/118834")
+
+
 def test_close_ended_high_aum_is_not_priority():
     card = build_fund_card(
         {

@@ -26,6 +26,8 @@ def test_holdings_cards_render_top_holdings():
     script = (ROOT / "web" / "assets" / "holdings.js").read_text(encoding="utf-8")
     assert "fund.topHoldings" in script
     assert "weightPercent" in script
+    assert "fund.expenseRatio" in script
+    assert "fund.riskMetrics" in script
     overview = (ROOT / "web" / "holdings.html").read_text(encoding="utf-8")
     assert "Charlie API" in overview
     assert "up to 20 top holdings" in overview

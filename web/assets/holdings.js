@@ -59,6 +59,24 @@
     );
   }
 
+  function detailsPreview(fund) {
+    const parts = [];
+    if (fund.expenseRatio !== null && fund.expenseRatio !== undefined) {
+      parts.push(`<span>TER <strong>${escapeHtml(pct(fund.expenseRatio))}</strong></span>`);
+    }
+    const periods = fund.riskMetrics || {};
+    const risk = periods["3Y"] || periods["1Y"] || periods["5Y"];
+    if (risk && risk.sharpeRatio !== undefined && risk.sharpeRatio !== null) {
+      const period = periods["3Y"] ? "3Y" : periods["1Y"] ? "1Y" : "5Y";
+      parts.push(
+        `<span>${period} Sharpe <strong>${escapeHtml(Number(risk.sharpeRatio).toFixed(2))}</strong></span>`
+      );
+    }
+    return parts.length
+      ? `<div class="fund-details-preview">${parts.join("")}</div>`
+      : "";
+  }
+
   function apiUrl(path) {
     return new URL(BASE + path, document.baseURI);
   }
@@ -111,6 +129,7 @@
           <span><small>1-month NAV</small><strong>${escapeHtml(pct(fund.navChange1m))}</strong></span>
         </div>
         ${holdingPreview(fund)}
+        ${detailsPreview(fund)}
         <p class="muted text-sm">${escapeHtml(fund.schemeCategory)}</p>
       </a>`;
   }

@@ -1718,6 +1718,26 @@ pre:focus-within .copy-pre {
   margin: 8px 0 0;
 }
 
+.fund-details-preview {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.fund-details-preview span {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.fund-details-preview strong {
+  color: var(--text);
+}
+
 .allocation-chips {
   display: flex;
   flex-wrap: wrap;
