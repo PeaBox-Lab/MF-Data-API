@@ -1680,6 +1680,79 @@ pre:focus-within .copy-pre {
   color: var(--muted);
 }
 
+.fund-holdings {
+  margin: 10px 0 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.fund-holdings-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.76rem;
+  margin-bottom: 5px;
+}
+
+.holding-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  font-size: 0.82rem;
+}
+
+.holding-line span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.holding-line strong {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.fund-holdings-empty {
+  margin: 8px 0 0;
+}
+
+.allocation-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.holding-meta {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.holding-weight strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.weight-track {
+  display: block;
+  width: 120px;
+  max-width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.weight-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
 .checkbox-label {
   display: inline-flex;
   align-items: center;

@@ -152,6 +152,7 @@ jobs:
           python scripts/calc_kpis.py
           python scripts/calc_analytics.py
           python scripts/sync_aum.py
+          python scripts/sync_holdings.py
 
       - name: Checkpoint SQLite WAL
         run: python -c "import sqlite3; c=sqlite3.connect('data/mfdata.db'); c.execute('PRAGMA wal_checkpoint(TRUNCATE)'); c.close()"

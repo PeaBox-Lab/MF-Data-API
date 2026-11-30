@@ -20,3 +20,12 @@ def test_home_search_links_to_generated_fund_card():
     script = (ROOT / "web" / "assets" / "app.js").read_text(encoding="utf-8")
     assert "funds/${item.schemeCode}.html" in script
     assert 'apiUrl("/holdings/search.json")' in script
+
+
+def test_holdings_cards_render_top_holdings():
+    script = (ROOT / "web" / "assets" / "holdings.js").read_text(encoding="utf-8")
+    assert "fund.topHoldings" in script
+    assert "weightPercent" in script
+    overview = (ROOT / "web" / "holdings.html").read_text(encoding="utf-8")
+    assert "Charlie API" in overview
+    assert "up to 20 top holdings" in overview

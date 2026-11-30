@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import json
 
-from pipeline.aum import ensure_schema
+from pipeline.aum import ensure_schema as ensure_aum_schema
+from pipeline.holdings import ensure_schema as ensure_holdings_schema
 from pipeline.store import Store
 from scripts.generate_fund_pages import generate
 
@@ -39,7 +40,8 @@ def _seed_db(tmp_path):
                 ),
             ],
         )
-        ensure_schema(conn)
+        ensure_aum_schema(conn)
+        ensure_holdings_schema(conn)
         conn.execute(
             "INSERT INTO scheme_aum (scheme_code, aum_lacs, quarter, source, updated_at) "
             "VALUES (?, ?, ?, ?, ?)",
@@ -49,6 +51,39 @@ def _seed_db(tmp_path):
                 "July - September 2026",
                 "AMFI scheme-wise AAUM RSS",
                 "2026-11-29T00:00:00+00:00",
+            ),
+        )
+        conn.execute(
+            "INSERT INTO scheme_holdings (scheme_code, as_of, total_holdings, holding_count, "
+            "holdings_json, allocation_json, source, source_url, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                100001,
+                "2026-10-31",
+                85,
+                2,
+                json.dumps(
+                    [
+                        {
+                            "name": "HDFC Bank Ltd.",
+                            "isin": "INE040A01034",
+                            "industry": "Banks",
+                            "type": "equity",
+                            "weightPercent": 6.33,
+                        },
+                        {
+                            "name": "ICICI Bank Ltd.",
+                            "isin": "INE090A01021",
+                            "industry": "Banks",
+                            "type": "equity",
+                            "weightPercent": 4.21,
+                        },
+                    ]
+                ),
+                json.dumps({"physical": {"equity_pct": 98.0, "cash_pct": 2.0}}),
+                "Charlie API (AMC portfolio disclosures)",
+                "https://api.charliealpha.in/v1/mf/holdings/100001",
+                "2026-11-30T00:00:00+00:00",
             ),
         )
         conn.commit()
@@ -76,6 +111,12 @@ def test_generate_fund_pages_and_json(tmp_path):
     assert "Priority fund" in page
     assert "₹1,500.00 cr" in page
     assert "INF000000001" in page
+    assert "Top 2 of 85" in page
+    assert "HDFC Bank Ltd." in page
+    assert "6.33%" in page
+    assert "As of 2026-10-31" in page
+    assert "Equity 98.00%" in page
+    assert "Charlie API" in page
     assert "Pending source" in page
     assert "Not available" in page
     assert "Mutual Funds Data by PeaBox Labs" in page
@@ -90,7 +131,13 @@ def test_generate_fund_pages_and_json(tmp_path):
     payload = json.loads((api / "holdings" / "funds.json").read_text(encoding="utf-8"))
     assert len(payload["funds"]) == 2
     assert payload["funds"][0]["avgAumCrore"] == 1500.0
+    assert payload["funds"][0]["holdingsStatus"] == "Available"
+    assert payload["funds"][0]["holdingsAsOf"] == "2026-10-31"
+    assert payload["funds"][0]["topHoldings"][0]["weightPercent"] == 6.33
     assert payload["funds"][1]["avgAumCrore"] is None
+    assert payload["funds"][1]["holdingsStatus"] == "Pending source"
+    equity_summary = next(row for row in payload["summary"] if row["group"] == "Equity")
+    assert equity_summary["withHoldings"] == 1
     assert {row["group"] for row in payload["summary"]} == {
         "Equity",
         "Debt",

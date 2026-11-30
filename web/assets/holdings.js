@@ -35,6 +35,30 @@
     return value === null || value === undefined ? "—" : `${Number(value).toFixed(2)}%`;
   }
 
+  function holdingPreview(fund) {
+    const rows = Array.isArray(fund.topHoldings) ? fund.topHoldings : [];
+    if (!rows.length) {
+      return '<p class="muted text-sm fund-holdings-empty">Top holdings: Pending source</p>';
+    }
+    const count = fund.holdingsCount || rows.length;
+    const scope = fund.holdingsTotal ? `Top ${count} of ${fund.holdingsTotal}` : `Top ${count}`;
+    const asOf = fund.holdingsAsOf ? ` · ${fund.holdingsAsOf}` : "";
+    const lines = rows
+      .slice(0, 3)
+      .map(
+        (item) =>
+          `<div class="holding-line"><span>${escapeHtml(item.name)}</span>` +
+          `<strong>${escapeHtml(pct(item.weightPercent))}</strong></div>`
+      )
+      .join("");
+    return (
+      '<div class="fund-holdings">' +
+      `<div class="fund-holdings-head"><small>Top holdings</small><span>${escapeHtml(scope + asOf)}</span></div>` +
+      lines +
+      "</div>"
+    );
+  }
+
   function apiUrl(path) {
     return new URL(BASE + path, document.baseURI);
   }
@@ -86,6 +110,7 @@
           <span><small>Avg AUM (quarter)</small><strong>${escapeHtml(crore(fund.avgAumCrore))}</strong></span>
           <span><small>1-month NAV</small><strong>${escapeHtml(pct(fund.navChange1m))}</strong></span>
         </div>
+        ${holdingPreview(fund)}
         <p class="muted text-sm">${escapeHtml(fund.schemeCategory)}</p>
       </a>`;
   }

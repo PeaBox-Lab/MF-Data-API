@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from pipeline.funds import (
     COMMODITIES,
     DEBT,
@@ -89,8 +91,42 @@ def test_fund_card_uses_sourced_aum_and_flags_unavailable_fields():
     assert card["expenseRatio"] is None
     assert card["expenseRatioStatus"] == "Pending source"
     assert card["holdingsStatus"] == "Pending source"
+    assert card["topHoldings"] == []
+    assert card["holdingsTotal"] is None
     assert card["riskStatus"] == "Not available"
     assert card["pageUrl"] == "funds/125497.html"
+
+
+def test_fund_card_exposes_sourced_top_holdings():
+    card = build_fund_card(
+        {
+            "scheme_code": 100001,
+            "scheme_name": "Test Large Cap Fund",
+            "fund_house": "Test MF",
+            "scheme_type": "Open Ended Schemes",
+            "scheme_category": "Equity Scheme - Large Cap Fund",
+            "holdings_as_of": "2026-10-31",
+            "holdings_total": 85,
+            "holdings_count": 2,
+            "holdings_json": json.dumps(
+                [
+                    {"name": "HDFC Bank Ltd.", "weightPercent": 6.33},
+                    {"name": "ICICI Bank Ltd.", "weightPercent": 4.21},
+                ]
+            ),
+            "allocation_json": json.dumps({"physical": {"equity_pct": 98.0}}),
+            "holdings_source": "Charlie API (AMC portfolio disclosures)",
+            "holdings_source_url": "https://api.charliealpha.in/v1/mf/holdings/100001",
+        }
+    )
+
+    assert card["holdingsStatus"] == "Available"
+    assert card["holdingsAsOf"] == "2026-10-31"
+    assert card["holdingsTotal"] == 85
+    assert card["holdingsCount"] == 2
+    assert card["topHoldings"][0]["weightPercent"] == 6.33
+    assert card["assetAllocation"]["physical"]["equity_pct"] == 98.0
+    assert card["holdingsSourceUrl"].endswith("/100001")
 
 
 def test_close_ended_high_aum_is_not_priority():
@@ -138,5 +174,6 @@ def test_group_summary_counts_only_real_aum(tmp_path):
     assert cards[1]["avgAumCrore"] is None
     summary = {row["group"]: row for row in group_summary(cards)}
     assert summary[EQUITY]["withAum"] == 1
+    assert summary[EQUITY]["withHoldings"] == 0
     assert summary[EQUITY]["totalAumCrore"] == 1500.0
     assert summary[DEBT]["withAum"] == 0

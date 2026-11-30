@@ -6,8 +6,8 @@ Usage:
         --base-url https://mfdata.peabox.in
 
 The generated pages and JSON are additive: existing NAV API exports are not
-modified.  AUM comes only from the ingested AMFI AAUM table; expense ratio,
-holdings and risk metrics are labelled as unavailable until sourced.
+modified.  AUM comes from the ingested AMFI AAUM table, top holdings from the
+ingested AMC portfolio disclosures, and expense ratio/risk remain unavailable.
 """
 
 from __future__ import annotations
@@ -59,6 +59,103 @@ def aum_text(card: dict) -> str:
     return "Not available" if value is None else f"₹{float(value):,.2f} cr"
 
 
+def weight_text(value) -> str:
+    return "—" if value is None else f"{float(value):.2f}%"
+
+
+def allocation_chips(allocation: dict) -> str:
+    physical = allocation.get("physical") if isinstance(allocation, dict) else None
+    if not isinstance(physical, dict):
+        return ""
+    labels = (
+        ("equity_pct", "Equity"),
+        ("debt_pct", "Debt"),
+        ("fund_unit_pct", "Fund units"),
+        ("commodity_pct", "Commodity"),
+        ("cash_pct", "Cash"),
+    )
+    chips = []
+    for key, label in labels:
+        try:
+            number = float(physical.get(key))
+        except (TypeError, ValueError):
+            continue
+        if number > 0:
+            chips.append(f'<span class="pill">{esc(label)} {number:.2f}%</span>')
+    return f'<div class="allocation-chips">{"".join(chips)}</div>' if chips else ""
+
+
+def holdings_section(card: dict) -> str:
+    rows = card.get("topHoldings") or []
+    if not rows:
+        return (
+            '<section class="card" style="padding:24px;margin-top:24px">'
+            "<h2>Top holdings</h2>"
+            '<p class="muted">Not available — no sourced portfolio disclosure for this scheme.</p>'
+            "</section>"
+        )
+
+    total = card.get("holdingsTotal")
+    count = card.get("holdingsCount") or len(rows)
+    scope = f"Top {count} of {total}" if total else f"Top {count}"
+    as_of = esc(card.get("holdingsAsOf") or "—")
+    source = card.get("holdingsSource") or "Charlie API"
+    source_url = card.get("holdingsSourceUrl")
+    source_html = (
+        f'<a href="{esc(source_url)}" rel="noopener">{esc(source)}</a>'
+        if source_url
+        else esc(source)
+    )
+
+    body = []
+    for index, item in enumerate(rows, start=1):
+        name = esc(item.get("name") or "—")
+        meta_parts = [str(item[key]) for key in ("industry", "type") if item.get(key)]
+        meta_html = (
+            f'<div class="holding-meta">{esc(" · ".join(meta_parts))}</div>'
+            if meta_parts
+            else ""
+        )
+        isin = esc(item.get("isin") or "—")
+        label = esc(weight_text(item.get("weightPercent")))
+        try:
+            width = max(0.0, min(float(item.get("weightPercent") or 0), 100.0))
+        except (TypeError, ValueError):
+            width = 0.0
+        body.append(
+            "<tr>"
+            f"<td>{index}</td>"
+            f'<td><strong>{name}</strong>{meta_html}</td>'
+            f"<td><code>{isin}</code></td>"
+            f'<td><div class="holding-weight"><strong>{label}</strong>'
+            f'<span class="weight-track"><span style="width:{width:.2f}%"></span></span>'
+            "</div></td>"
+            "</tr>"
+        )
+
+    return (
+        '<section class="card holdings-section" style="padding:24px;margin-top:24px">'
+        '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">'
+        "<h2 style=\"margin:0\">Top holdings</h2>"
+        f'<span class="pill">{esc(scope)}</span>'
+        "</div>"
+        f'<p class="muted text-sm">As of {as_of} · Source: {source_html}</p>'
+        f'{allocation_chips(card.get("assetAllocation") or {})}'
+        '<div class="table-wrap" style="margin-top:14px">'
+        "<table>"
+        "<thead><tr><th>#</th><th>Holding</th><th>ISIN</th>"
+        "<th>Allocation (% of NAV)</th></tr></thead>"
+        f'<tbody>{"".join(body)}</tbody>'
+        "</table>"
+        "</div>"
+        '<p class="muted text-sm" style="margin-top:14px">'
+        "Weights are from the latest AMC portfolio disclosure, not live positions. "
+        "Cash rows and non-positive weights are excluded from the top list."
+        "</p>"
+        "</section>"
+    )
+
+
 def _detail(label: str, value: str) -> str:
     return (
         '<div class="detail-row">'
@@ -94,6 +191,19 @@ def fund_page_html(card: dict, *, base_url: str = "", generated_at: str = "") ->
         if card["aumQuarter"]
         else "No sourced AAUM row for this scheme yet."
     )
+    holdings_rows = card.get("topHoldings") or []
+    if holdings_rows:
+        holdings_count = card.get("holdingsCount") or len(holdings_rows)
+        holdings_total = card.get("holdingsTotal")
+        holdings_scope = (
+            f"Top {holdings_count} of {holdings_total}"
+            if holdings_total
+            else f"Top {holdings_count}"
+        )
+        holdings_as_of = card.get("holdingsAsOf") or "date unavailable"
+        holdings_detail = esc(f"{holdings_scope} · {holdings_as_of}")
+    else:
+        holdings_detail = '<span class="muted">Pending source</span>'
     details = "".join(
         [
             _detail("AMFI scheme code", esc(code)),
@@ -105,7 +215,7 @@ def fund_page_html(card: dict, *, base_url: str = "", generated_at: str = "") ->
             _detail("AAUM", esc(aum_text(card))),
             _detail("AAUM reporting", aum_note),
             _detail("Expense ratio", '<span class="muted">Pending source</span>'),
-            _detail("Portfolio holdings", '<span class="muted">Pending source</span>'),
+            _detail("Portfolio holdings", holdings_detail),
             _detail("Risk metrics", '<span class="muted">Not available</span>'),
         ]
     )
@@ -123,7 +233,7 @@ def fund_page_html(card: dict, *, base_url: str = "", generated_at: str = "") ->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{esc(name)} — Fund card — MF Data API</title>
-  <meta name="description" content="Fund card for {esc(name)} ({esc(card['fundHouse'])}): latest NAV, AMFI quarterly average AUM and scheme metadata.">
+  <meta name="description" content="Fund card for {esc(name)} ({esc(card['fundHouse'])}): latest NAV, AMFI quarterly AAUM, top holdings and scheme metadata.">
   <meta name="theme-color" content="#060b16">
   <link rel="canonical" href="{esc(canonical)}">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -193,6 +303,8 @@ def fund_page_html(card: dict, *, base_url: str = "", generated_at: str = "") ->
         <h2>Essential details</h2>
         {details}
       </section>
+
+      {holdings_section(card)}
 
       <div class="note" style="margin-top:24px;max-width:900px">
         <strong>About this card.</strong> {esc(NOTES['aum'])} {esc(NOTES['nav'])}
