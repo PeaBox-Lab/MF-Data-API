@@ -33,3 +33,4 @@ def test_holdings_cards_render_top_holdings():
     assert "Charlie API" in overview
     assert "up to 20 top holdings" in overview
     assert "category peer medians" in overview
+    assert "refresh weekly" in overview

@@ -185,6 +185,33 @@ def load_holdings(conn: sqlite3.Connection, scheme_code: int) -> dict | None:
     }
 
 
+def store_holdings(
+    conn: sqlite3.Connection,
+    scheme_code: int,
+    parsed: dict,
+    *,
+    updated_at: str | None = None,
+) -> str:
+    """Store one normalized top-holdings snapshot without fetching anything."""
+
+    ensure_schema(conn)
+    stamp = updated_at or datetime.now(UTC).replace(microsecond=0).isoformat()
+    values = (
+        int(scheme_code),
+        parsed["as_of"],
+        parsed["total_holdings"],
+        len(parsed["holdings"]),
+        json.dumps(parsed["holdings"], ensure_ascii=False, separators=(",", ":")),
+        json.dumps(parsed["asset_allocation"], ensure_ascii=False, separators=(",", ":")),
+        parsed["source"],
+        parsed["source_url"],
+        stamp,
+    )
+    with conn:
+        conn.execute(UPSERT, values)
+    return stamp
+
+
 def sync_holdings(
     db_path: Path | str,
     *,
@@ -227,19 +254,7 @@ def sync_holdings(
                 missing += 1
                 continue
 
-            values = (
-                code,
-                parsed["as_of"],
-                parsed["total_holdings"],
-                len(parsed["holdings"]),
-                json.dumps(parsed["holdings"], ensure_ascii=False, separators=(",", ":")),
-                json.dumps(parsed["asset_allocation"], ensure_ascii=False, separators=(",", ":")),
-                parsed["source"],
-                parsed["source_url"],
-                updated_at,
-            )
-            with conn:
-                conn.execute(UPSERT, values)
+            store_holdings(conn, code, parsed, updated_at=updated_at)
             stored += 1
             as_of_counts[parsed["as_of"]] = as_of_counts.get(parsed["as_of"], 0) + 1
             if index % 200 == 0:

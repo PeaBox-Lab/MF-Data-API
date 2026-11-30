@@ -69,7 +69,10 @@ DATA_SOURCES = [
         "rate_limit": "50 req / 10 s",
         "base_url": "https://api.charliealpha.in/v1",
         "docs_url": "https://api.charliealpha.in/v1",
-        "notes": "GET-only endpoints; accepts AMFI scheme code or ISIN.",
+        "notes": (
+            "GET-only endpoints; accepts AMFI scheme code or ISIN. Enrichment "
+            "snapshots refresh weekly from local jobs; NAV stays daily from AMFI."
+        ),
     },
     {
         "name": "mfnav.in",

@@ -98,6 +98,11 @@ def _integer(value) -> int | None:
         return None
 
 
+# Public aliases used by the local snapshot processor.
+number = _number
+integer = _integer
+
+
 def _iso_date(value) -> date | None:
     try:
         return date.fromisoformat(str(value or "").strip()[:10])
@@ -105,7 +110,7 @@ def _iso_date(value) -> date | None:
         return None
 
 
-def _parse_since_inception(hnav_raw: bytes | None, *, scheme_code: int) -> dict | None:
+def parse_since_inception(hnav_raw: bytes | None, *, scheme_code: int) -> dict | None:
     """Derive a NAV CAGR from Charlie's full daily NAV history."""
 
     payload = _object(hnav_raw)
@@ -228,7 +233,7 @@ def parse_details(
             if normalized:
                 periods[period] = normalized
 
-    since_inception = _parse_since_inception(hnav_raw, scheme_code=scheme_code)
+    since_inception = parse_since_inception(hnav_raw, scheme_code=scheme_code)
     peer = _parse_peer_group(metrics_payload, scheme_code=scheme_code)
 
     if ter is None and not periods and since_inception is None:
@@ -281,6 +286,31 @@ def load_details(conn: sqlite3.Connection, scheme_code: int) -> dict | None:
         "sourceUrl": row["source_url"],
         "updatedAt": row["updated_at"],
     }
+
+
+def store_details(
+    conn: sqlite3.Connection,
+    scheme_code: int,
+    parsed: dict,
+    *,
+    updated_at: str | None = None,
+) -> str:
+    """Store one normalized details snapshot without fetching anything."""
+
+    ensure_schema(conn)
+    stamp = updated_at or datetime.now(UTC).replace(microsecond=0).isoformat()
+    values = (
+        int(scheme_code),
+        parsed.get("ter"),
+        parsed.get("terDate"),
+        json.dumps(parsed, ensure_ascii=False, separators=(",", ":")),
+        parsed.get("source") or SOURCE_NAME,
+        parsed.get("metricsUrl") or METRICS_URL.format(code=scheme_code),
+        stamp,
+    )
+    with conn:
+        conn.execute(UPSERT, values)
+    return stamp
 
 
 def sync_details(
@@ -340,17 +370,7 @@ def sync_details(
                 missing += 1
                 continue
 
-            values = (
-                code,
-                parsed["ter"],
-                parsed["terDate"],
-                json.dumps(parsed, ensure_ascii=False, separators=(",", ":")),
-                parsed["source"],
-                parsed["metricsUrl"],
-                updated_at,
-            )
-            with conn:
-                conn.execute(UPSERT, values)
+            store_details(conn, code, parsed, updated_at=updated_at)
             stored += 1
             ter_count += 1 if parsed["ter"] is not None else 0
             risk_count += 1 if parsed["periods"] else 0

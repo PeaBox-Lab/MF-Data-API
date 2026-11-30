@@ -18,6 +18,10 @@ data/status.json
 public/
 site/
 
+# Large full public downloads stay on the laptop. Only the filtered snapshots
+# in data/charlie/processed and data/charlie/manifest.json are committed.
+data/charlie/raw/
+
 # Environment
 .env
 .env.local

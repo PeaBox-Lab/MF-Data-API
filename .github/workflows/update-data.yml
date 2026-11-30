@@ -151,9 +151,12 @@ jobs:
           set -euo pipefail
           python scripts/calc_kpis.py
           python scripts/calc_analytics.py
-          python scripts/sync_aum.py
-          python scripts/sync_holdings.py
-          python scripts/sync_fund_details.py
+
+      # Charlie/AAUM data is downloaded and filtered weekly on the laptop.
+      # The workflow only imports the compact tracked snapshots, so no slow
+      # per-scheme API calls run inside GitHub Actions.
+      - name: Import local data snapshots
+        run: python scripts/import_charlie.py --dir data/charlie
 
       - name: Checkpoint SQLite WAL
         run: python -c "import sqlite3; c=sqlite3.connect('data/mfdata.db'); c.execute('PRAGMA wal_checkpoint(TRUNCATE)'); c.close()"

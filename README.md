@@ -263,19 +263,55 @@ python scripts/build_site.py --out public
 python -m http.server 8080 --directory public
 ```
 
-To include enriched public fund cards (AAUM, top holdings, TER, CAGR, peer medians
-and risk metrics), run the sourced syncs before the export (these come from
-Charlie API):
+### Weekly local data snapshots (Charlie API + AMFI AAUM)
+
+Enriched fund cards use public Charlie API data and AMFI quarterly AAUM. Those
+values do not change daily, so they are downloaded **once a week on the laptop**,
+filtered locally, and only the compact results are pushed to this repository.
+GitHub Actions no longer calls the slow per-scheme endpoints; it only syncs AMFI
+NAV and publishes the site.
+
+| Day (IST, 07:00) | Dataset | Source |
+| --- | --- | --- |
+| Monday | `catalog` + `metrics` | Charlie schemes/categories + bulk `metrics-by-cat` (all horizons) |
+| Tuesday | `holdings` | Charlie full portfolio disclosures |
+| Wednesday | `hnav` | Charlie full daily NAV history (NAV-only since-inception CAGR) |
+| Thursday | `aum` | AMFI quarterly scheme-wise AAUM RSS feeds |
+| Friday | `ter` | Charlie dedicated TER histories (bulk TER is not trusted) |
+
+Full responses are written to `data/charlie/raw/`, which is Git-ignored because
+NAV histories are large. Filtering happens locally; `data/charlie/processed/`
+and `data/charlie/manifest.json` are tracked. A scheme with no source row stays
+labelled “Pending source” or “Not available”.
+
+Run one dataset manually (the normal job adds `--commit`):
 
 ```bash
-python scripts/sync_aum.py
-python scripts/sync_holdings.py
-python scripts/sync_fund_details.py
-python scripts/generate_fund_pages.py --out public/funds --api-dir public/api/v1
+python scripts/fetch_charlie.py --dataset metrics
+python scripts/fetch_charlie.py --dataset all --commit
+python scripts/fetch_charlie.py --check
 ```
 
-These steps are unauthenticated, additive and non-fatal; a scheme with no source
-row stays labelled “Pending source” or “Not available”.
+The first time, seed the tracked snapshots from an existing local database
+without any downloads:
+
+```bash
+python scripts/fetch_charlie.py --seed-from-db --commit
+```
+
+Inside the GitHub workflow (or for a local static build), import the committed
+snapshots and then export:
+
+```bash
+python scripts/import_charlie.py --dir data/charlie
+python -m pipeline export --out public
+python scripts/generate_fund_pages.py --out public/funds --api-dir public/api/v1
+python scripts/build_site.py --out public --funds-dir public/funds
+```
+
+These imports are unauthenticated, additive and non-fatal. The older
+`sync_holdings.py`, `sync_fund_details.py` and `sync_aum.py` scripts remain for
+one-off manual refreshes; scheduled runs use the weekly local jobs instead.
 
 Static exports of full history can be large (hundreds of MB for three years).
 Use `python -m pipeline export --out public --history-days 365` if you need a

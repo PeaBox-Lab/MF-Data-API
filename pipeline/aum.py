@@ -105,6 +105,29 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def store_aum(
+    conn: sqlite3.Connection,
+    scheme_code: int,
+    row: dict,
+    *,
+    updated_at: str | None = None,
+) -> str:
+    """Store one matched AAUM row without fetching anything."""
+
+    ensure_schema(conn)
+    stamp = updated_at or datetime.now(UTC).replace(microsecond=0).isoformat()
+    values = (
+        int(scheme_code),
+        float(row["aum_lacs"]),
+        str(row["quarter"]),
+        str(row.get("source") or "AMFI scheme-wise AAUM RSS"),
+        stamp,
+    )
+    with conn:
+        conn.execute(UPSERT, values)
+    return stamp
+
+
 def discover_amcs(page: bytes) -> dict[str, str]:
     """Return ``{mf_id: fund house name}`` from the AMFI AUM index page."""
 
