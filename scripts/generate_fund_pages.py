@@ -7,9 +7,9 @@ Usage:
 
 The generated pages and JSON are additive: existing NAV API exports are not
 modified.  AUM comes from the ingested AMFI AAUM table, top holdings from AMC
-portfolio disclosures, and TER/returns/peer/risk metrics from Charlie API's
-public feeds.  Values without a source stay clearly unavailable rather than
-being estimated.
+portfolio disclosures, and TER/returns/peer/risk metrics from public fund-data
+feeds.  Internal vendor names and URLs are never rendered.  Values without a
+source stay clearly unavailable rather than being estimated.
 """
 
 from __future__ import annotations
@@ -101,7 +101,7 @@ def holdings_section(card: dict) -> str:
     count = card.get("holdingsCount") or len(rows)
     scope = f"Top {count} of {total}" if total else f"Top {count}"
     as_of = esc(card.get("holdingsAsOf") or "—")
-    source = card.get("holdingsSource") or "Charlie API"
+    source = card.get("holdingsSource") or "Public AMC portfolio disclosures"
     source_url = card.get("holdingsSourceUrl")
     source_html = (
         f'<a href="{esc(source_url)}" rel="noopener">{esc(source)}</a>'
@@ -337,7 +337,10 @@ def costs_risks_section(card: dict) -> str:
         parts.append('<p class="muted">Expense ratio: Pending source</p>')
     else:
         as_of = card.get("expenseRatioAsOf") or "date unavailable"
-        source = source_link(card.get("expenseRatioSourceUrl"), card.get("expenseRatioSource") or "Charlie API")
+        source = source_link(
+            card.get("expenseRatioSourceUrl"),
+            card.get("expenseRatioSource") or "Public fund analytics feed",
+        )
         parts.append(
             '<div class="detail-row">'
             '<span class="detail-label">Expense ratio (TER)</span>'
@@ -378,7 +381,10 @@ def costs_risks_section(card: dict) -> str:
             foot.append(f"As of {esc(as_of)}")
         if benchmark:
             foot.append(f"Benchmark {esc(benchmark)}")
-        source = source_link(card.get("riskSourceUrl"), card.get("riskSource") or "Charlie API")
+        source = source_link(
+            card.get("riskSourceUrl"),
+            card.get("riskSource") or "Public fund analytics feed",
+        )
         foot.append(f"Source: {source}")
         parts.extend(
             [
@@ -534,6 +540,7 @@ def fund_page_html(card: dict, *, base_url: str = "", generated_at: str = "") ->
         Sourced values are not estimated: {esc(NOTES['expenseRatio'])}
         {esc(NOTES['holdings'])} {esc(NOTES['returns'])} {esc(NOTES['peer'])}
         {esc(NOTES['risk'])}
+        <strong>Disclaimer.</strong> {esc(NOTES['disclaimer'])}
         {f' Generated: {esc(generated_at)}.' if generated_at else ''}
       </div>
 
@@ -548,7 +555,7 @@ def fund_page_html(card: dict, *, base_url: str = "", generated_at: str = "") ->
   <footer class="site-footer">
     <div class="container footer-bottom">
       <span>© <span data-year>2026</span> MF Data API. Built by <a href="https://peabox.in" rel="noopener">PeaBox Labs</a>. Data sourced from AMFI India.</span>
-      <span><a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a> · Not affiliated with AMFI or any AMC.</span>
+      <span><a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a> · Not affiliated with AMFI or any AMC. Data is refreshed monthly on a best-efforts basis. No guarantee of accuracy, completeness or timeliness. For research purposes only; may not reflect the latest data.</span>
     </div>
   </footer>
 

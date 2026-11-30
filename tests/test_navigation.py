@@ -30,7 +30,16 @@ def test_holdings_cards_render_top_holdings():
     assert "fund.riskMetrics" in script
     assert "fund.peerGroup" in script
     overview = (ROOT / "web" / "holdings.html").read_text(encoding="utf-8")
-    assert "Charlie API" in overview
+    assert "public fund-data feeds" in overview
     assert "up to 20 top holdings" in overview
     assert "category peer medians" in overview
-    assert "refresh weekly" in overview
+    assert "best-efforts" in overview
+
+
+def test_site_has_general_disclaimer_and_no_vendor_brand():
+    for page in sorted((ROOT / "web").glob("*.html")):
+        markup = page.read_text(encoding="utf-8")
+        assert "charlie" not in markup.casefold(), page
+        assert "best-efforts" in markup, page
+        assert "research purposes only" in markup, page
+        assert "may not reflect the latest data" in markup, page

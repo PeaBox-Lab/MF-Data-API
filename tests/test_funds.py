@@ -126,7 +126,8 @@ def test_fund_card_exposes_sourced_top_holdings():
     assert card["holdingsCount"] == 2
     assert card["topHoldings"][0]["weightPercent"] == 6.33
     assert card["assetAllocation"]["physical"]["equity_pct"] == 98.0
-    assert card["holdingsSourceUrl"].endswith("/100001")
+    assert card["holdingsSourceUrl"] is None
+    assert card["holdingsSource"] == "Public AMC portfolio disclosures"
 
 
 def test_fund_card_exposes_sourced_ter_and_risk_metrics():
@@ -179,21 +180,23 @@ def test_fund_card_exposes_sourced_ter_and_risk_metrics():
     assert card["expenseRatio"] == 0.84
     assert card["expenseRatioStatus"] == "Available"
     assert card["expenseRatioAsOf"] == "2026-11-28"
-    assert card["expenseRatioSourceUrl"].endswith("/ter/118834")
+    assert card["expenseRatioSourceUrl"] is None
     assert card["returnsStatus"] == "Available"
     assert card["sinceInceptionCagr"] == 20.13
     assert card["sinceInceptionStartDate"] == "2013-01-02"
     assert card["sinceInceptionEndDate"] == "2026-11-27"
-    assert card["sinceInceptionSourceUrl"].endswith("/hnav/118834")
+    assert card["sinceInceptionSourceUrl"] is None
     assert card["peerStatus"] == "Available"
     assert card["peerGroup"]["peerCount"] == 152
     assert card["peerGroup"]["periods"]["3Y"]["trailingCagr"] == 12.5
+    assert card["peerGroup"]["sourceUrl"] is None
     assert card["riskStatus"] == "Available"
     assert card["riskAsOf"] == "2026-11-27"
     assert card["riskBenchmark"] == "NIFTY LARGEMIDCAP 250"
     assert card["riskMetrics"]["3Y"]["sharpeRatio"] == 0.41
     assert card["riskMetrics"]["10Y"]["trailingCagr"] == 17.16
-    assert card["riskSourceUrl"].endswith("/metrics/118834")
+    assert card["riskSourceUrl"] is None
+    assert card["expenseRatioSource"] == "Public fund analytics feed"
 
 
 def test_close_ended_high_aum_is_not_priority():

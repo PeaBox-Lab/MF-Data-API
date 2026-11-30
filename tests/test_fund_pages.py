@@ -171,7 +171,8 @@ def test_generate_fund_pages_and_json(tmp_path):
     assert "6.33%" in page
     assert "As of 2026-10-31" in page
     assert "Equity 98.00%" in page
-    assert "Charlie API" in page
+    assert "Public AMC portfolio disclosures" in page
+    assert "charlie" not in page.casefold()
     assert "Costs &amp; risk" in page
     assert "Expense ratio (TER)" in page
     assert "0.84%" in page
@@ -187,6 +188,8 @@ def test_generate_fund_pages_and_json(tmp_path):
     assert "10Y" in page
     assert "Mutual Funds Data by PeaBox Labs" in page
     assert 'href="https://peabox.in"' in page
+    assert "best-efforts" in page
+    assert "research purposes only" in page
     assert 'id="nav-fund-search"' in page
     assert 'href="../holdings.html">Fund cards</a>' in page
 

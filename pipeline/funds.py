@@ -2,10 +2,10 @@
 
 Only fields with a real source are populated.  AUM comes from AMFI's scheme-wise
 AAUM RSS feeds; NAV changes come from observed NAV history.  Portfolio holdings
-are a compact top-N snapshot from Charlie API's index of AMC disclosures.  TER,
-returns, peer medians and risk metrics come from Charlie API's public TER,
-metrics and NAV-history endpoints.  Missing values stay explicitly unavailable
-instead of being estimated.
+are a compact top-N snapshot of public AMC disclosures.  TER, returns, peer
+medians and risk metrics come from public fund-data feeds.  Missing values stay
+explicitly unavailable instead of being estimated.  Vendor names and source
+URLs are kept internal and are never exposed on the public site.
 """
 
 from __future__ import annotations
@@ -25,6 +25,31 @@ GROUPS = (EQUITY, DEBT, HYBRID, COMMODITIES)
 
 PRIORITY_AUM_LACS = 100_000  # > INR 1,000 crore
 
+PUBLIC_ANALYTICS_SOURCE = "Public fund analytics feed"
+PUBLIC_HOLDINGS_SOURCE = "Public AMC portfolio disclosures"
+INTERNAL_SOURCE_MARKERS = ("charlie", "charliealpha.in")
+
+
+def public_source(value, fallback: str) -> str:
+    """Return a site-safe source label, hiding internal vendor branding."""
+
+    text = str(value or "").strip()
+    lowered = text.casefold()
+    if not text or any(marker in lowered for marker in INTERNAL_SOURCE_MARKERS):
+        return fallback
+    return text
+
+
+def public_source_url(value) -> str | None:
+    """Return a source URL only when it does not point at an internal vendor."""
+
+    text = str(value or "").strip()
+    lowered = text.casefold()
+    if not text or any(marker in lowered for marker in INTERNAL_SOURCE_MARKERS):
+        return None
+    return text
+
+
 NOTES = {
     "aum": (
         "Average AUM (AAUM) for the reporting quarter, as published by AMFI in "
@@ -32,26 +57,32 @@ NOTES = {
     ),
     "nav": "NAV changes are calculated from stored AMFI NAV history.",
     "expenseRatio": (
-        "Latest TER comes from Charlie API's TER feed and is shown with the "
+        "Latest TER comes from a public fund-data feed and is shown with the "
         "source date. It is not published in the AMFI NAV/AAUM feeds."
     ),
     "holdings": (
         "Top holdings come from the latest AMC monthly/fortnightly portfolio "
-        "disclosure indexed by Charlie API. Cash rows and non-positive weights are "
-        "excluded; weights are percent of NAV at the disclosure date, not live positions."
+        "disclosure available in the public data feed. Cash rows and non-positive "
+        "weights are excluded; weights are percent of NAV at the disclosure date, "
+        "not live positions."
     ),
     "risk": (
         "Period-wise risk metrics (CAGR, AMFI volatility, beta, alpha, Sharpe, Sortino "
-        "and max drawdown) come from Charlie API's metrics feed and are not estimated here."
+        "and max drawdown) come from a public fund analytics feed and are not estimated here."
     ),
     "returns": (
-        "1Y/3Y/5Y/10Y trailing CAGR comes from Charlie API's metrics feed. Since-inception "
-        "CAGR is calculated from the first and last values of Charlie API's daily NAV "
-        "history; it is a NAV CAGR and excludes distributions."
+        "1Y/3Y/5Y/10Y trailing CAGR comes from a public fund analytics feed. "
+        "Since-inception CAGR is calculated from the first and last values of a public "
+        "daily NAV history; it is a NAV CAGR and excludes distributions."
     ),
     "peer": (
         "Peer figures are category-median trailing CAGR values from the same metrics feed, "
         "with the source's peer count and period sample counts. They are medians, not a rank."
+    ),
+    "disclaimer": (
+        "Data is refreshed monthly on a best-efforts basis. No guarantee of accuracy, "
+        "completeness or timeliness is given. For research purposes only; values may "
+        "not reflect the latest data."
     ),
 }
 
@@ -215,14 +246,22 @@ def build_fund_card(row: Mapping) -> dict:
     if ter is None:
         ter = _number(details.get("ter"))
     ter_date = _get(row, "ter_date") or details.get("terDate") or None
-    details_source = _get(row, "details_source") or details.get("source") or None
-    details_source_url = _get(row, "details_source_url") or None
+    details_source = public_source(
+        _get(row, "details_source") or details.get("source"),
+        PUBLIC_ANALYTICS_SOURCE,
+    )
+    details_source_url = public_source_url(_get(row, "details_source_url"))
     peer_group = details.get("peer")
     if not isinstance(peer_group, dict):
         peer_group = {}
     peer_source_periods = peer_group.get("periods")
     peer_periods = peer_source_periods if isinstance(peer_source_periods, dict) else {}
-    peer_group = {**peer_group, "periods": peer_periods}
+    peer_group = {
+        **peer_group,
+        "periods": peer_periods,
+        "source": public_source(peer_group.get("source"), PUBLIC_ANALYTICS_SOURCE),
+        "sourceUrl": public_source_url(peer_group.get("sourceUrl")),
+    }
     since_inception = details.get("sinceInception")
     if not isinstance(since_inception, dict):
         since_inception = {}
@@ -251,21 +290,23 @@ def build_fund_card(row: Mapping) -> dict:
         "expenseRatioStatus": "Available" if ter is not None else "Pending source",
         "expenseRatioAsOf": ter_date,
         "expenseRatioSource": details_source,
-        "expenseRatioSourceUrl": details.get("terUrl"),
+        "expenseRatioSourceUrl": public_source_url(details.get("terUrl")),
         "holdingsStatus": "Available" if top_holdings else "Pending source",
         "topHoldings": top_holdings,
         "holdingsAsOf": _get(row, "holdings_as_of") or None,
         "holdingsTotal": holdings_total,
         "holdingsCount": holdings_count,
         "assetAllocation": allocation,
-        "holdingsSource": _get(row, "holdings_source") or None,
-        "holdingsSourceUrl": _get(row, "holdings_source_url") or None,
+        "holdingsSource": public_source(
+            _get(row, "holdings_source"), PUBLIC_HOLDINGS_SOURCE
+        ),
+        "holdingsSourceUrl": public_source_url(_get(row, "holdings_source_url")),
         "holdingsUpdatedAt": _get(row, "holdings_updated_at") or None,
         "sinceInceptionCagr": _number(since_inception.get("cagr")),
         "sinceInceptionStartDate": since_inception.get("startDate") or None,
         "sinceInceptionEndDate": since_inception.get("endDate") or None,
         "sinceInceptionYears": _number(since_inception.get("years")),
-        "sinceInceptionSourceUrl": since_inception.get("sourceUrl") or None,
+        "sinceInceptionSourceUrl": public_source_url(since_inception.get("sourceUrl")),
         "sinceInceptionMethod": since_inception.get("method") or None,
         "returnsStatus": (
             "Available"
@@ -284,7 +325,7 @@ def build_fund_card(row: Mapping) -> dict:
         "riskBenchmark": details.get("benchmark") or None,
         "allTimeMaxDrawdown": _number(details.get("allTimeMaxDrawdown")),
         "riskSource": details_source,
-        "riskSourceUrl": details_source_url or details.get("metricsUrl") or None,
+        "riskSourceUrl": details_source_url or public_source_url(details.get("metricsUrl")),
         "detailsUpdatedAt": _get(row, "details_updated_at") or None,
         "pageUrl": f"funds/{code}.html",
     }
@@ -426,11 +467,11 @@ def holdings_payload(cards: list[dict]) -> dict:
         "source": {
             "aum": "AMFI scheme-wise Average AUM (AAUM) RSS feeds",
             "nav": "AMFI NAV history",
-            "holdings": "Charlie API index of SEBI-mandated AMC portfolio disclosures",
-            "expenseRatio": "Charlie API TER feed",
-            "returns": "Charlie API metrics feed and daily NAV history",
-            "peer": "Charlie API category-median metrics feed",
-            "risk": "Charlie API metrics feed",
+            "holdings": PUBLIC_HOLDINGS_SOURCE,
+            "expenseRatio": f"{PUBLIC_ANALYTICS_SOURCE} — TER feed",
+            "returns": f"{PUBLIC_ANALYTICS_SOURCE} — metrics and daily NAV history",
+            "peer": f"{PUBLIC_ANALYTICS_SOURCE} — category-median metrics",
+            "risk": f"{PUBLIC_ANALYTICS_SOURCE} — metrics feed",
         },
         "notes": NOTES,
         "priorityRule": (

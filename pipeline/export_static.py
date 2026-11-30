@@ -59,22 +59,6 @@ DATA_SOURCES = [
         "notes": "Deep per-scheme enrichment: holdings, risk metrics, sector allocation.",
     },
     {
-        "name": "Charlie API (charliealpha.in)",
-        "region": "India",
-        "coverage": (
-            "Indian mutual funds & ETFs, NPS, SIF, GIFT City funds — latest/historical NAV, "
-            "holdings, TER, trailing CAGR, category peer medians and derived risk metrics."
-        ),
-        "auth": "Unauthenticated",
-        "rate_limit": "50 req / 10 s",
-        "base_url": "https://api.charliealpha.in/v1",
-        "docs_url": "https://api.charliealpha.in/v1",
-        "notes": (
-            "GET-only endpoints; accepts AMFI scheme code or ISIN. Enrichment "
-            "snapshots refresh weekly from local jobs; NAV stays daily from AMFI."
-        ),
-    },
-    {
         "name": "mfnav.in",
         "region": "India",
         "coverage": "Indian NAV history from Jan 2006 (38,000+ schemes, 76 fund houses).",
