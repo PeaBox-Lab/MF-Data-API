@@ -144,12 +144,34 @@ def fund_page_html(card: dict, *, base_url: str = "", generated_at: str = "") ->
         <span>MF Data API<small>Mutual Funds Data by PeaBox Labs</small></span>
       </a>
       <nav class="nav-links" id="site-nav" aria-label="Main navigation">
-        <a href="../holdings.html">Holdings</a>
-        <a href="{esc(group_href)}">{esc(group)} funds</a>
+        <a href="../index.html#features">Features</a>
+        <a href="../holdings.html">Fund cards</a>
+        <div class="dropdown">
+          <a href="../holdings.html">Browse ▾</a>
+          <div class="dropdown-content">
+            <a href="../holdings-equity.html">Equity fund cards</a>
+            <a href="../holdings-debt.html">Debt fund cards</a>
+            <a href="../holdings-hybrid.html">Hybrid fund cards</a>
+            <a href="../holdings-commodities.html">Commodities fund cards</a>
+            <div class="dropdown-divider"></div>
+            <a href="../schemes.html">All schemes</a>
+            <a href="../categories.html">Categories</a>
+            <a href="../fund-houses.html">Fund houses</a>
+          </div>
+        </div>
+        <a href="../docs.html">Docs</a>
         <a href="../explorer.html">Explorer</a>
-        <a href="../docs.html">Documentation</a>
+        <a href="../analytics.html">Analytics</a>
+        <a href="../status.html">Status</a>
+        <a href="../data-sources.html">Sources</a>
       </nav>
       <div class="nav-actions">
+        <div class="nav-search" role="search">
+          <label class="sr-only" for="nav-fund-search">Search fund cards</label>
+          <input id="nav-fund-search" type="search" placeholder="Search fund cards…" autocomplete="off" aria-label="Search fund cards">
+          <div id="nav-search-results" class="nav-search-results" role="listbox" aria-live="polite"></div>
+        </div>
+        <a class="btn btn-primary btn-sm" href="../holdings.html">Fund cards</a>
         <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="site-nav">☰</button>
       </div>
     </div>
@@ -245,6 +267,23 @@ def generate(
     payload = holdings_payload(cards)
     payload["generatedAt"] = generated_at
     _write_json(api_dir / "holdings" / "funds.json", payload)
+    _write_json(
+        api_dir / "holdings" / "search.json",
+        {
+            "generatedAt": generated_at,
+            "funds": [
+                {
+                    "code": card["schemeCode"],
+                    "name": card["schemeName"],
+                    "house": card["fundHouse"],
+                    "group": card["group"],
+                    "pageUrl": card["pageUrl"],
+                    "priority": card["priority"],
+                }
+                for card in cards
+            ],
+        },
+    )
     _write_json(
         api_dir / "holdings" / "summary.json",
         {

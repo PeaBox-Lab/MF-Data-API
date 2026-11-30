@@ -23,25 +23,34 @@
         <span>MF Data API<small>Mutual Funds Data by PeaBox Labs</small></span>
       </a>
       <nav class="nav-links" id="site-nav" aria-label="Main navigation">
-        <a href="#features">Features</a>
-        <a href="docs.html">Documentation</a>
-        <a href="explorer.html">Explorer</a>
-        
+        <a href="index.html#features">Features</a>
+        <a href="holdings.html">Fund cards</a>
         <div class="dropdown">
-          <a href="#">Fund Houses ▼</a>
+          <a href="holdings.html">Browse ▾</a>
           <div class="dropdown-content">
-            <a href="schemes.html">Schemes</a>
+            <a href="holdings-equity.html">Equity fund cards</a>
+            <a href="holdings-debt.html">Debt fund cards</a>
+            <a href="holdings-hybrid.html">Hybrid fund cards</a>
+            <a href="holdings-commodities.html">Commodities fund cards</a>
+            <div class="dropdown-divider"></div>
+            <a href="schemes.html">All schemes</a>
             <a href="categories.html">Categories</a>
+            <a href="fund-houses.html">Fund houses</a>
           </div>
         </div>
-        
-        <a href="status.html">Status</a>
+        <a href="docs.html">Docs</a>
+        <a href="explorer.html">Explorer</a>
         <a href="analytics.html">Analytics</a>
+        <a href="status.html">Status</a>
         <a href="data-sources.html">Sources</a>
       </nav>
       <div class="nav-actions">
-        <a class="btn btn-ghost btn-sm" data-swagger href="docs.html">Swagger UI</a>
-        <a class="btn btn-primary btn-sm" href="explorer.html">Try it</a>
+        <div class="nav-search" role="search">
+          <label class="sr-only" for="nav-fund-search">Search fund cards</label>
+          <input id="nav-fund-search" type="search" placeholder="Search fund cards…" autocomplete="off" aria-label="Search fund cards">
+          <div id="nav-search-results" class="nav-search-results" role="listbox" aria-live="polite"></div>
+        </div>
+        <a class="btn btn-primary btn-sm" href="holdings.html">Fund cards</a>
         <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="site-nav">☰</button>
       </div>
     </div>

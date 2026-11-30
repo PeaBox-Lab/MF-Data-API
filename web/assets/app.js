@@ -23,8 +23,17 @@
   const fmt = new Intl.NumberFormat("en-IN");
   const nf = (value) => (typeof value === "number" ? fmt.format(value) : value || "—");
 
+  // Shared config.js is loaded from assets/ on every page, including generated
+  // fund pages one directory deep. Resolve relative URLs from the site root.
+  function siteRoot() {
+    const configScript = Array.from(document.scripts).find((script) =>
+      /(^|\/)assets\/config\.js(?:\?|$)/.test(script.src || "")
+    );
+    return configScript ? new URL("../", configScript.src) : new URL("./", document.baseURI);
+  }
+
   function apiUrl(path, params = {}) {
-    const url = new URL(BASE + path, document.baseURI);
+    const url = new URL(BASE + path, siteRoot());
     Object.entries(params).forEach(([key, value]) => {
       if (value !== undefined && value !== null && String(value).trim() !== "") {
         url.searchParams.set(key, value);
@@ -79,26 +88,172 @@
       });
     }
     const path = location.pathname.replace(/\/+$/, "");
-    $$(".nav-links a").forEach((link) => {
+    $$(".nav-links > a, .dropdown-content a").forEach((link) => {
       const href = link.getAttribute("href") || "";
       if (!href || href.startsWith("http") || href.startsWith("#")) return;
-      const target = new URL(href, location.href).pathname.replace(/\/+$/, "");
+      const target = new URL(href, siteRoot()).pathname.replace(/\/+$/, "");
       if (target === path || (target.endsWith("/index.html") && path === "")) {
         link.setAttribute("aria-current", "page");
       }
     });
     $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
     if (STATIC) {
-      $$("[data-swagger]").forEach((el) => {
-        el.hidden = true;
-      });
       $$("[data-live-only]").forEach((el) => {
         el.hidden = true;
       });
       $$("[data-static-href]").forEach((el) => {
         el.setAttribute("href", el.getAttribute("data-static-href"));
       });
+    } else {
+      $$("[data-static-only]").forEach((el) => {
+        el.hidden = true;
+      });
     }
+  }
+
+  /* --------------------------------------------------------- fund-card search */
+  let fundIndexPromise = null;
+  function fundIndex() {
+    if (!fundIndexPromise) {
+      fundIndexPromise = fetchJson(apiUrl("/holdings/search.json")).then(
+        ({ response, data }) => {
+          if (!response.ok) throw new Error("Fund index unavailable");
+          return data.funds || [];
+        }
+      );
+    }
+    return fundIndexPromise;
+  }
+
+  function fundPageUrl(item) {
+    return new URL(item.pageUrl, siteRoot()).href;
+  }
+
+  async function searchFundCards(query, limit = 8) {
+    const index = await fundIndex();
+    const needle = query.trim().toLowerCase();
+    const scored = [];
+    for (const item of index) {
+      const name = String(item.name || "").toLowerCase();
+      const house = String(item.house || "").toLowerCase();
+      const group = String(item.group || "").toLowerCase();
+      const code = String(item.code);
+      let score = 0;
+      if (code === needle) score = 100;
+      else if (code.startsWith(needle)) score = 80;
+      else if (name.startsWith(needle)) score = 70;
+      else if (name.includes(needle)) score = 50;
+      else if (house.includes(needle)) score = 30;
+      else if (group.includes(needle)) score = 20;
+      if (score) scored.push({ item, score });
+    }
+    scored.sort(
+      (a, b) =>
+        b.score - a.score ||
+        Number(b.item.priority) - Number(a.item.priority) ||
+        String(a.item.name).localeCompare(String(b.item.name))
+    );
+    return scored.slice(0, limit).map((entry) => entry.item);
+  }
+
+  function setupNavSearch() {
+    const input = $("#nav-fund-search");
+    const results = $("#nav-search-results");
+    if (!input || !results) return;
+
+    let timer = null;
+    let current = [];
+    let active = -1;
+
+    function closeResults() {
+      results.classList.remove("open");
+      results.innerHTML = "";
+      current = [];
+      active = -1;
+    }
+
+    function markActive(index) {
+      active = index;
+      $$(".nav-search-result", results).forEach((link, i) => {
+        link.classList.toggle("active", i === active);
+      });
+      const link = $$(".nav-search-result", results)[active];
+      if (link) link.scrollIntoView({ block: "nearest" });
+    }
+
+    function renderResults(items) {
+      results.innerHTML = "";
+      current = items;
+      active = -1;
+      if (!items.length) {
+        const empty = document.createElement("div");
+        empty.className = "nav-search-empty";
+        empty.textContent = "No fund cards matched that search.";
+        results.appendChild(empty);
+        results.classList.add("open");
+        return;
+      }
+      items.forEach((item, index) => {
+        const link = document.createElement("a");
+        link.className = "nav-search-result";
+        link.href = fundPageUrl(item);
+        const name = document.createElement("span");
+        name.className = "name";
+        name.textContent = item.name;
+        const meta = document.createElement("span");
+        meta.className = "meta";
+        meta.textContent = `${item.group} · ${item.house} · #${item.code}`;
+        link.append(name, meta);
+        link.addEventListener("mouseenter", () => markActive(index));
+        results.appendChild(link);
+      });
+      results.classList.add("open");
+    }
+
+    async function runSearch() {
+      const query = input.value.trim();
+      if (query.length < 2) {
+        closeResults();
+        return;
+      }
+      results.innerHTML = '<div class="nav-search-empty">Searching fund cards…</div>';
+      results.classList.add("open");
+      try {
+        renderResults(await searchFundCards(query, 8));
+      } catch {
+        results.innerHTML =
+          '<div class="nav-search-empty">Fund-card search is temporarily unavailable.</div>';
+        results.classList.add("open");
+      }
+    }
+
+    input.addEventListener("focus", () => {
+      if (input.value.trim().length >= 2 && !current.length) runSearch();
+    });
+    input.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(runSearch, 220);
+    });
+    input.addEventListener("keydown", (event) => {
+      const links = $$(".nav-search-result", results);
+      if (event.key === "ArrowDown" && links.length) {
+        event.preventDefault();
+        markActive(active + 1 < links.length ? active + 1 : 0);
+      } else if (event.key === "ArrowUp" && links.length) {
+        event.preventDefault();
+        markActive(active > 0 ? active - 1 : links.length - 1);
+      } else if (event.key === "Enter" && current.length) {
+        event.preventDefault();
+        window.location.href = fundPageUrl(current[active >= 0 ? active : 0]);
+      } else if (event.key === "Escape") {
+        closeResults();
+        input.blur();
+      }
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!results.contains(event.target) && event.target !== input) closeResults();
+    });
   }
 
   /* ------------------------------------------------------------ copy buttons */
@@ -298,9 +453,14 @@
       const apiEl = $("#selected-api-url");
       const latestEl = $("#selected-latest-url");
       const linkEl = $("#selected-link");
+      const cardEl = $("#selected-card-link");
       if (nameEl) nameEl.textContent = item.schemeName;
       if (codeEl) codeEl.textContent = `#${item.schemeCode}`;
       if (navEl) navEl.textContent = "Loading latest NAV…";
+      if (cardEl) {
+        cardEl.href = new URL(`funds/${item.schemeCode}.html`, siteRoot()).href;
+        cardEl.hidden = !STATIC;
+      }
 
       const historyUrl = apiUrl(
         STATIC ? `/mf/${item.schemeCode}.json` : `/mf/${item.schemeCode}`
@@ -700,6 +860,7 @@
   /* -------------------------------------------------------------------- init */
   document.addEventListener("DOMContentLoaded", () => {
     setupNav();
+    setupNavSearch();
     setupCopyButtons();
     loadStats();
     setupHomeSearch();

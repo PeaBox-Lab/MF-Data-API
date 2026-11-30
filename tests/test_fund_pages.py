@@ -80,6 +80,8 @@ def test_generate_fund_pages_and_json(tmp_path):
     assert "Not available" in page
     assert "Mutual Funds Data by PeaBox Labs" in page
     assert 'href="https://peabox.in"' in page
+    assert 'id="nav-fund-search"' in page
+    assert 'href="../holdings.html">Fund cards</a>' in page
 
     other = (out / "100002.html").read_text(encoding="utf-8")
     assert "Priority fund" not in other
@@ -96,3 +98,14 @@ def test_generate_fund_pages_and_json(tmp_path):
         "Commodities",
     }
     assert (api / "holdings" / "summary.json").exists()
+
+    index = json.loads((api / "holdings" / "search.json").read_text(encoding="utf-8"))
+    assert len(index["funds"]) == 2
+    assert index["funds"][0] == {
+        "code": 100001,
+        "name": "Test Large Cap Fund - Growth",
+        "house": "Test Mutual Fund",
+        "group": "Equity",
+        "pageUrl": "funds/100001.html",
+        "priority": True,
+    }
