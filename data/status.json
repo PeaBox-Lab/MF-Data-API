@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-06T17:45:00+00:00",
-  "duration_seconds": 15.9,
+  "generated_at": "2026-12-06T22:57:00+00:00",
+  "duration_seconds": 14.5,
   "mode": "incremental",
   "latest_nav_date": "2026-12-06",
   "earliest_nav_date": "2012-02-17",
@@ -8,7 +8,7 @@
   "nav_rows": 6191927,
   "fund_house_count": 55,
   "navall_rows": 14251,
-  "history_rows": 43891,
+  "history_rows": 43907,
   "history_chunks": 1,
   "history_chunks_skipped": 0,
   "errors": [],
