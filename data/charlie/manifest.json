@@ -4,16 +4,16 @@
     "catalog": {
       "seeded_from_db_at": "2026-11-30T10:35:06+00:00",
       "raw_file": "data/charlie/raw/catalog.jsonl.gz",
-      "updated_at": "2026-11-30T10:53:12+00:00",
-      "raw_sha256": "4e74b5a590136b671c0e1649ea16003c7086273203756f43d7efdecf361e9407",
+      "updated_at": "2026-12-07T01:39:46+00:00",
+      "raw_sha256": "093190b53cf559012493083f39fa734f965698e4ecdb687f65532bdca99cee4c",
       "records": 2,
       "requests": 2,
       "errors": 0,
-      "fetched_at": "2026-11-30T10:53:11+00:00",
+      "fetched_at": "2026-12-07T01:39:46+00:00",
       "limit": null,
-      "processed_at": "2026-11-30T10:53:12+00:00",
+      "processed_at": "2026-12-07T01:39:46+00:00",
       "processed": {
-        "schemes": 1202,
+        "schemes": 1200,
         "categories": 64
       }
     },
@@ -96,5 +96,5 @@
       "errors": 0
     }
   },
-  "updated_at": "2026-12-04T09:20:49+00:00"
+  "updated_at": "2026-12-07T01:39:46+00:00"
 }
