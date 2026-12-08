@@ -38,14 +38,14 @@
     "holdings": {
       "seeded_from_db_at": "2026-11-30T10:35:06+00:00",
       "raw_file": "data/charlie/raw/holdings.jsonl.gz",
-      "updated_at": "2026-12-01T04:37:31+00:00",
-      "raw_sha256": "598ede419fbc1fbcdec442c7cdbff7c9373aba8f811b3f577268e30ae5f10a94",
+      "updated_at": "2026-12-08T13:41:19+00:00",
+      "raw_sha256": "aa23e2d28926269fb4ba53b18116e132866ac0b842fabb7c7d75cd7780b4e95e",
       "records": 1203,
       "requests": 1203,
-      "errors": 0,
-      "fetched_at": "2026-12-01T04:37:29+00:00",
+      "errors": 94,
+      "fetched_at": "2026-12-08T13:41:18+00:00",
       "limit": null,
-      "processed_at": "2026-12-01T04:37:31+00:00",
+      "processed_at": "2026-12-08T13:41:19+00:00",
       "processed": {
         "schemes": 1194
       }
@@ -96,5 +96,5 @@
       "errors": 0
     }
   },
-  "updated_at": "2026-12-07T01:39:46+00:00"
+  "updated_at": "2026-12-08T13:41:19+00:00"
 }
