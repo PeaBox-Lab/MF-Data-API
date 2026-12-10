@@ -68,14 +68,14 @@
     "aum": {
       "seeded_from_db_at": "2026-11-30T10:35:06+00:00",
       "raw_file": "data/charlie/raw/aum.jsonl.gz",
-      "updated_at": "2026-12-03T06:18:51+00:00",
-      "raw_sha256": "2f2c1e8624570e7deb2595312d189915bdf50b6b4be4834012c945e138f31f1d",
+      "updated_at": "2026-12-10T10:19:37+00:00",
+      "raw_sha256": "bbee1ad3194d97d0c05dd21431be49f369f4d1efd926eb7e8c1ee8406d3f8d7a",
       "records": 59,
       "requests": 59,
       "errors": 0,
-      "fetched_at": "2026-12-03T06:18:49+00:00",
+      "fetched_at": "2026-12-10T10:19:35+00:00",
       "limit": null,
-      "processed_at": "2026-12-03T06:18:51+00:00",
+      "processed_at": "2026-12-10T10:19:37+00:00",
       "processed": {
         "feedItems": 8580,
         "matched": 8478
@@ -96,5 +96,5 @@
       "errors": 0
     }
   },
-  "updated_at": "2026-12-08T13:41:19+00:00"
+  "updated_at": "2026-12-10T10:19:37+00:00"
 }
