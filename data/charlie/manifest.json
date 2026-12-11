@@ -83,18 +83,18 @@
     },
     "ter": {
       "raw_file": "data/charlie/raw/ter.jsonl.gz",
-      "raw_sha256": "fa7b7c0c644f00e1d32e21a8e9690d78b380fde8ca2d0c084d775e415711b20b",
+      "raw_sha256": "4410881b0dbe26bc82417cbb4835dfb9e374b3017d84db05d701d9cf6e423339",
       "records": 1202,
       "requests": 1202,
-      "fetched_at": "2026-12-04T09:20:46+00:00",
+      "fetched_at": "2026-12-11T19:44:53+00:00",
       "limit": null,
-      "updated_at": "2026-12-04T09:20:49+00:00",
-      "processed_at": "2026-12-04T09:20:49+00:00",
+      "updated_at": "2026-12-11T19:44:55+00:00",
+      "processed_at": "2026-12-11T19:44:55+00:00",
       "processed": {
-        "updated": 1188
+        "updated": 807
       },
-      "errors": 0
+      "errors": 390
     }
   },
-  "updated_at": "2026-12-10T10:19:37+00:00"
+  "updated_at": "2026-12-11T19:44:55+00:00"
 }
