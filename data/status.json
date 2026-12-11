@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-12-11T02:28:49+00:00",
-  "duration_seconds": 15.9,
+  "generated_at": "2026-12-11T08:14:20+00:00",
+  "duration_seconds": 13.2,
   "mode": "incremental",
   "latest_nav_date": "2026-12-10",
   "earliest_nav_date": "2012-02-17",
   "scheme_count": 14675,
-  "nav_rows": 6226990,
+  "nav_rows": 6227439,
   "fund_house_count": 55,
   "navall_rows": 14286,
   "history_rows": 53198,
   "history_chunks": 1,
   "history_chunks_skipped": 0,
   "errors": [],
-  "database_bytes": 2196152320,
+  "database_bytes": 2196156416,
   "source": "AMFI India"
 }
