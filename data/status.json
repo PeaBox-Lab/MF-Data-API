@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-12T19:39:46+00:00",
-  "duration_seconds": 15.3,
+  "generated_at": "2026-12-13T01:02:30+00:00",
+  "duration_seconds": 15.6,
   "mode": "incremental",
   "latest_nav_date": "2026-12-13",
   "earliest_nav_date": "2012-02-17",
@@ -12,6 +12,6 @@
   "history_chunks": 1,
   "history_chunks_skipped": 0,
   "errors": [],
-  "database_bytes": 2196635648,
+  "database_bytes": 2196647936,
   "source": "AMFI India"
 }
