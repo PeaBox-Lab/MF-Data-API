@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-07T01:39:46+00:00",
+  "generatedAt": "2026-12-14T10:09:49+00:00",
   "priorityOnly": true,
   "categories": {
     "total": 64,
@@ -4970,7 +4970,7 @@
         "category": "Debt Scheme - Money Market Fund",
         "category_slug": "money-market",
         "asset_class": "Debt",
-        "total_schemes": 213,
+        "total_schemes": 211,
         "schemes": [
           {
             "code": "119512",
@@ -6107,7 +6107,7 @@
         "category": "Debt Scheme - Fixed Term Plan",
         "category_slug": "fixed-term-plan",
         "asset_class": "Debt",
-        "total_schemes": 123,
+        "total_schemes": 131,
         "schemes": [],
         "prioritySchemes": 0
       },
@@ -6123,7 +6123,7 @@
         "category": "Debt Scheme - Other Debt Scheme",
         "category_slug": "other-debt",
         "asset_class": "Debt",
-        "total_schemes": 16,
+        "total_schemes": 25,
         "schemes": [],
         "prioritySchemes": 0
       },
@@ -6924,7 +6924,7 @@
         "category": "Hybrid Scheme - Arbitrage Fund",
         "category_slug": "arbitrage",
         "asset_class": "Hybrid",
-        "total_schemes": 182,
+        "total_schemes": 186,
         "schemes": [
           {
             "code": "119526",
@@ -7420,7 +7420,7 @@
         "category": "ETF - Sectoral & Thematic",
         "category_slug": "etf-thematic",
         "asset_class": "ETF",
-        "total_schemes": 131,
+        "total_schemes": 132,
         "schemes": [
           {
             "code": "147735",
@@ -8104,7 +8104,7 @@
         "category": "Index Fund - Broad Market",
         "category_slug": "index-broad-market",
         "asset_class": "Other",
-        "total_schemes": 398,
+        "total_schemes": 402,
         "schemes": [
           {
             "code": "119648",
@@ -8344,7 +8344,7 @@
         "category": "Index Fund - Debt",
         "category_slug": "index-debt",
         "asset_class": "Other",
-        "total_schemes": 356,
+        "total_schemes": 362,
         "schemes": [
           {
             "code": "150353",
@@ -8594,7 +8594,7 @@
         "category": "Index Fund - Sectoral & Thematic",
         "category_slug": "index-thematic",
         "asset_class": "Other",
-        "total_schemes": 299,
+        "total_schemes": 307,
         "schemes": [
           {
             "code": "152712",
@@ -8678,7 +8678,7 @@
         "category": "FoF - Sectoral & Thematic",
         "category_slug": "fof-thematic",
         "asset_class": "Other",
-        "total_schemes": 80,
+        "total_schemes": 84,
         "schemes": [
           {
             "code": "143903",
