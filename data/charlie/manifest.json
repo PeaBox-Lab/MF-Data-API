@@ -54,16 +54,16 @@
     "hnav": {
       "seeded_from_db_at": "2026-11-30T10:35:06+00:00",
       "raw_file": "data/charlie/raw/hnav.jsonl.gz",
-      "updated_at": "2026-12-16T05:30:17+00:00",
-      "raw_sha256": "1d4163e66e45a1ad85042eb3ee360597e578ad44b4c7c7cc6570a54965e9181e",
+      "updated_at": "2026-12-23T04:34:08+00:00",
+      "raw_sha256": "2b507be703897225fdd34f4f72f8bf121954df5564023e19095a18a072a3f0d2",
       "records": 1202,
       "requests": 1202,
-      "errors": 26,
-      "fetched_at": "2026-12-16T05:29:58+00:00",
+      "errors": 1,
+      "fetched_at": "2026-12-23T04:34:04+00:00",
       "limit": null,
-      "processed_at": "2026-12-16T05:30:17+00:00",
+      "processed_at": "2026-12-23T04:34:08+00:00",
       "processed": {
-        "updated": 1176
+        "updated": 1201
       }
     },
     "aum": {
@@ -97,5 +97,5 @@
       "errors": 33
     }
   },
-  "updated_at": "2026-12-22T17:49:21+00:00"
+  "updated_at": "2026-12-23T04:34:08+00:00"
 }
