@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-21T01:30:03+00:00",
+  "generatedAt": "2026-12-28T01:30:04+00:00",
   "priorityOnly": true,
   "categories": {
     "total": 64,
@@ -2047,7 +2047,7 @@
         "category": "Equity Scheme - Contra Fund",
         "category_slug": "contra",
         "asset_class": "Equity",
-        "total_schemes": 24,
+        "total_schemes": 30,
         "schemes": [
           {
             "code": "120348",
@@ -2317,7 +2317,7 @@
         "category": "Equity Scheme - Sectoral / Thematic",
         "category_slug": "thematic",
         "asset_class": "Equity",
-        "total_schemes": 1026,
+        "total_schemes": 1030,
         "schemes": [
           {
             "code": "125595",
@@ -4094,7 +4094,7 @@
         "category": "Debt Scheme - Overnight Fund",
         "category_slug": "overnight",
         "asset_class": "Debt",
-        "total_schemes": 285,
+        "total_schemes": 284,
         "schemes": [
           {
             "code": "145486",
@@ -4257,7 +4257,7 @@
         "category": "Debt Scheme - Liquid Fund",
         "category_slug": "liquid",
         "asset_class": "Debt",
-        "total_schemes": 409,
+        "total_schemes": 408,
         "schemes": [
           {
             "code": "100047",
@@ -6107,7 +6107,7 @@
         "category": "Debt Scheme - Fixed Term Plan",
         "category_slug": "fixed-term-plan",
         "asset_class": "Debt",
-        "total_schemes": 131,
+        "total_schemes": 139,
         "schemes": [],
         "prioritySchemes": 0
       },
@@ -6115,7 +6115,7 @@
         "category": "Debt Scheme - Interval Fund",
         "category_slug": "interval-fund",
         "asset_class": "Debt",
-        "total_schemes": 78,
+        "total_schemes": 83,
         "schemes": [],
         "prioritySchemes": 0
       },
@@ -6203,7 +6203,7 @@
         "category": "Hybrid Scheme - Balanced Hybrid Fund",
         "category_slug": "balanced",
         "asset_class": "Hybrid",
-        "total_schemes": 20,
+        "total_schemes": 24,
         "schemes": [],
         "prioritySchemes": 0
       },
@@ -6451,7 +6451,7 @@
         "category": "Hybrid Scheme - Dynamic Asset Allocation or Balanced Advantage",
         "category_slug": "balanced-advantage",
         "asset_class": "Hybrid",
-        "total_schemes": 157,
+        "total_schemes": 159,
         "schemes": [
           {
             "code": "131670",
@@ -7420,7 +7420,7 @@
         "category": "ETF - Sectoral & Thematic",
         "category_slug": "etf-thematic",
         "asset_class": "ETF",
-        "total_schemes": 132,
+        "total_schemes": 136,
         "schemes": [
           {
             "code": "147735",
@@ -7578,7 +7578,7 @@
         "category": "ETF - Debt",
         "category_slug": "etf-debt",
         "asset_class": "ETF",
-        "total_schemes": 40,
+        "total_schemes": 41,
         "schemes": [
           {
             "code": "147849",
@@ -7959,7 +7959,7 @@
         "category": "Solution Oriented Scheme - Children's Fund",
         "category_slug": "childrens-fund",
         "asset_class": "Solution Oriented",
-        "total_schemes": 37,
+        "total_schemes": 35,
         "schemes": [
           {
             "code": "146409",
@@ -8104,7 +8104,7 @@
         "category": "Index Fund - Broad Market",
         "category_slug": "index-broad-market",
         "asset_class": "Other",
-        "total_schemes": 402,
+        "total_schemes": 404,
         "schemes": [
           {
             "code": "119648",
@@ -8344,7 +8344,7 @@
         "category": "Index Fund - Debt",
         "category_slug": "index-debt",
         "asset_class": "Other",
-        "total_schemes": 362,
+        "total_schemes": 364,
         "schemes": [
           {
             "code": "150353",
@@ -8594,7 +8594,7 @@
         "category": "Index Fund - Sectoral & Thematic",
         "category_slug": "index-thematic",
         "asset_class": "Other",
-        "total_schemes": 307,
+        "total_schemes": 311,
         "schemes": [
           {
             "code": "152712",
@@ -8647,7 +8647,7 @@
         "category": "FoF - Broad Market",
         "category_slug": "fof-broad-market",
         "asset_class": "Other",
-        "total_schemes": 52,
+        "total_schemes": 56,
         "schemes": [
           {
             "code": "153861",
