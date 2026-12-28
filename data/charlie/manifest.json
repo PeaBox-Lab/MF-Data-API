@@ -20,13 +20,13 @@
     "metrics": {
       "seeded_from_db_at": "2026-11-30T10:35:06+00:00",
       "raw_file": "data/charlie/raw/metrics.jsonl.gz",
-      "updated_at": "2026-12-14T11:16:34+00:00",
-      "raw_sha256": "7a23d241d7f2ab6b9908a48feaeb5363f5cda68c31b5579dcb6f8efeb880f4e5",
+      "updated_at": "2026-12-28T01:32:40+00:00",
+      "raw_sha256": "393b20d60f12d955769d4a2f5321d289510437e5f436c8407a36cfebead6b10b",
       "records": 257,
       "requests": 257,
-      "fetched_at": "2026-12-14T11:16:32+00:00",
+      "fetched_at": "2026-12-28T01:32:37+00:00",
       "limit": null,
-      "processed_at": "2026-12-14T11:16:34+00:00",
+      "processed_at": "2026-12-28T01:32:40+00:00",
       "processed": {
         "schemes": 1202,
         "withTer": 1190,
@@ -34,7 +34,7 @@
         "withReturns": 1202,
         "withPeer": 1202
       },
-      "errors": 26
+      "errors": 0
     },
     "holdings": {
       "seeded_from_db_at": "2026-11-30T10:35:06+00:00",
@@ -97,5 +97,5 @@
       "errors": 0
     }
   },
-  "updated_at": "2026-12-28T01:30:04+00:00"
+  "updated_at": "2026-12-28T01:32:40+00:00"
 }
